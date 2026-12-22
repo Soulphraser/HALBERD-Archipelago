@@ -247,7 +247,6 @@ saves or anything made from the ROM.
   [Mbed TLS](https://github.com/Mbed-TLS/mbedtls), [zlib](https://github.com/madler/zlib),
   [nlohmann/json](https://github.com/nlohmann/json), [Dear ImGui](https://github.com/ocornut/imgui)
   and the others listed in the downloads' `licenses/` folder.
-- Archipelago edition: [Soulphraser](https://github.com/Soulphraser), with Claude (AI) used as a tool.
 
 ## License
 
