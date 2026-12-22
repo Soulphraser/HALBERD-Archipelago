@@ -523,7 +523,6 @@ void game_boot(uint8_t*) {
 }
 
 void test_spawn(uint8_t* rdram, bool in_level);
-void copy_icons(uint8_t* rdram, const recomp_context* ctx);
 
 void game_update(uint8_t* rdram, recomp_context* ctx) {
     if (!active()) return;
@@ -555,7 +554,6 @@ void game_update(uint8_t* rdram, recomp_context* ctx) {
     // DeathLink from someone else: Kirby is crushed (in a level, while up;
     // around_collision does it).
     const bool in_level = static_cast<int32_t>(word(rdram, kGameState)) == kStateInLevel && word(rdram, kHpShown) != 0;
-    if (in_level) copy_icons(rdram, ctx);
     test_spawn(rdram, in_level);
     std::string source, cause;
     if (!g_death_pending && in_level && take_death(source, cause)) {
@@ -889,87 +887,19 @@ void show_logo(uint8_t* rdram, uint32_t gobj) {
     show_model(rdram, gobj, kLogoDL, kLogoPayload);
 }
 
-// ---- Copy abilities and Power Combos: a small 3D tile with the ability's
-// HUD icon on both faces (two icons side by side for a combo) and its
-// colour round the edges, lit by the game's lights.
+// ---- Copy abilities and Power Combos: the ability's icon as a solid (the
+// HUD icon's shape, drawn clean and extruded; ap_icons.inc, from
+// tools/archipelago/icons3d.py), in its colour and lit by the game's lights.
+// A combo shows its two icons side by side.
 
-recomp_func_t* g_load_image = nullptr;  // func_800A8BAC: an image (bank << 16 | index) -> its data
-constexpr uint32_t kIconSlots = kScratch + 0x10000;  // 35 slots of 0x2000: texture, vertices, list, payload
-constexpr uint32_t kHudIcons[8] = {0x500F1, 0x500F2, 0x500F3, 0x500F8, 0x500F4, 0x500F5, 0x500F6, 0x500F7};  // D_800D5310 (theme 0)
+#include "archipelago/ap_icons.inc"
+
+recomp_func_t* g_load_image = nullptr;  // (unused)
+constexpr uint32_t kIconSlots = 0x80600000;  // 35 slots of 0x8000 (above the game's heap): vertices, list, payload
 bool g_icon_built[35] = {};
-constexpr uint32_t kIconCopies = kScratch + 0x60000;  // the 7 icons (24 x 32 RGBA16 each), copied at a level's start
-bool g_icons_copied = false;
 
-// Lit vertex: position, texture coordinate (pixels) and normal.
-void put_lit_vertex(uint8_t* rdram, uint32_t at, float x, float y, float z, float s, float t, float nx, float ny,
-                    float nz) {
-    auto s16 = [](float v) { return static_cast<uint32_t>(static_cast<uint16_t>(static_cast<int16_t>(std::lround(v)))); };
-    auto b = [](float v) { return static_cast<uint32_t>(static_cast<uint8_t>(static_cast<int8_t>(std::lround(v * 127.0f)))); };
-    word(rdram, at + 0) = (s16(x) << 16) | s16(y);
-    word(rdram, at + 4) = s16(z) << 16;
-    word(rdram, at + 8) = (s16(s * 32.0f) << 16) | s16(t * 32.0f);
-    word(rdram, at + 12) = (b(nx) << 24) | (b(ny) << 16) | (b(nz) << 8) | 0xFF;
-}
-
-// The tile for ability a (1-7), or the combo of a and b; its payload list,
-// or 0 when the icons can't be had.
-// The HUD's ability icons, copied once (from the game update, outside any
-// object's set-up: loading an image there can evict what the object uses).
-void copy_icons(uint8_t* rdram, const recomp_context* ctx) {
-    if (g_icons_copied || g_load_image == nullptr) return;
-    for (int a = 1; a <= 7; a++) {
-        const uint32_t img = static_cast<uint32_t>(call(rdram, ctx, g_load_image, kHudIcons[a]));
-        if ((img & 0xFF800000) != 0x80000000) return;
-        // 24 x 32 RGBA16; the white background (reached from the edges) made
-        // see-through, so only the icon's shape is left.
-        uint16_t px[32][24];
-        for (int y = 0; y < 32; y++) {
-            for (int x = 0; x < 24; x += 2) {
-                const uint32_t w = word(rdram, img + 0x10 + y * 48 + x * 2);
-                px[y][x] = static_cast<uint16_t>(w >> 16);
-                px[y][x + 1] = static_cast<uint16_t>(w);
-            }
-        }
-        auto whitish = [](uint16_t v) { return ((v >> 11) & 31) >= 25 && ((v >> 6) & 31) >= 25 && ((v >> 1) & 31) >= 25; };
-        bool seen[32][24] = {};
-        std::vector<std::pair<int, int>> todo;
-        for (int y = 0; y < 32; y++) {
-            for (int x = 0; x < 24; x++) {
-                if ((y == 0 || y == 31 || x == 0 || x == 23) && whitish(px[y][x])) todo.push_back({x, y});
-            }
-        }
-        while (!todo.empty()) {
-            auto [x, y] = todo.back();
-            todo.pop_back();
-            if (x < 0 || y < 0 || x >= 24 || y >= 32 || seen[y][x] || !whitish(px[y][x])) continue;
-            seen[y][x] = true;
-            px[y][x] = 0;  // transparent
-            todo.push_back({x + 1, y});
-            todo.push_back({x - 1, y});
-            todo.push_back({x, y + 1});
-            todo.push_back({x, y - 1});
-        }
-        for (int y = 0; y < 32; y++) {
-            for (int x = 0; x < 24; x += 2) {
-                word(rdram, kIconCopies + 0x600 * (a - 1) + y * 48 + x * 2) = (static_cast<uint32_t>(px[y][x]) << 16) | px[y][x + 1];
-            }
-        }
-    }
-    g_icons_copied = true;
-    if (const char* path = std::getenv("HALBERD_TEST_DUMP_ICONS")) {  // test aid: the raw icons (big-endian RGBA16)
-        if (FILE* f = std::fopen(path, "wb")) {
-            for (uint32_t i = 0; i < 7 * 0x600; i += 4) {
-                const uint32_t w = word(rdram, kIconCopies + i);
-                const uint8_t b[4] = {static_cast<uint8_t>(w >> 24), static_cast<uint8_t>(w >> 16), static_cast<uint8_t>(w >> 8),
-                                      static_cast<uint8_t>(w)};
-                std::fwrite(b, 1, 4, f);
-            }
-            std::fclose(f);
-        }
-    }
-}
-
-uint32_t icon_tile(uint8_t* rdram, const recomp_context* ctx, int a, int b) {
+// The solid for ability a (1-7), or the combo of a and b; its payload list.
+uint32_t icon_tile(uint8_t* rdram, const recomp_context*, int a, int b) {
     const int slot = b == 0 ? a - 1 : 7 + [&] {
         int k = 0;
         for (int x = 1; x <= 7; x++) {
@@ -980,46 +910,9 @@ uint32_t icon_tile(uint8_t* rdram, const recomp_context* ctx, int a, int b) {
         }
         return 0;
     }();
-    const uint32_t base = kIconSlots + 0x2000 * static_cast<uint32_t>(slot);
-    const uint32_t tex = base, verts = base + 0xC00, list = base + 0xE00, payload = base + 0x1F00;
+    const uint32_t base = kIconSlots + 0x8000 * static_cast<uint32_t>(slot);
+    const uint32_t list = base + 0x5000, payload = base + 0x7F00;
     if (g_icon_built[slot]) return payload;
-    if (!g_icons_copied) return 0;
-    const int width = b == 0 ? 24 : 48;  // pixels
-    // The icons (24 x 32, RGBA16, after a 16-byte header) into the texture.
-    const int icons[2] = {a, b};
-    for (int half = 0; half < (b == 0 ? 1 : 2); half++) {
-        const uint32_t img = kIconCopies + 0x600 * static_cast<uint32_t>(icons[half] - 1);
-        for (int row = 0; row < 32; row++) {
-            for (int w = 0; w < 12; w++) {
-                word(rdram, tex + row * width * 2 + half * 48 + w * 4) = word(rdram, img + row * 48 + w * 4);
-            }
-        }
-    }
-    // Geometry: the cut-out icon in layers through its thickness. The front
-    // (+z) and back (-z) layers are lit and face outwards (the back one reads
-    // the right way round from behind); the layers between are darker and
-    // two-sided, so the icon's edges show its own colours, shaded.
-    constexpr int kLayers = 6;
-    const float hw = b == 0 ? 11.0f : 22.0f, hh = 14.5f, hd = 2.5f, cy = 26.0f;
-    const float sw = static_cast<float>(width);
-    const float l = -hw, r = hw, bo = cy - hh, to = cy + hh;
-    uint32_t v = verts;
-    put_lit_vertex(rdram, v, l, bo, hd, 0, 32, 0, 0, 1); v += 16;      // 0-3: front
-    put_lit_vertex(rdram, v, r, bo, hd, sw, 32, 0, 0, 1); v += 16;
-    put_lit_vertex(rdram, v, r, to, hd, sw, 0, 0, 0, 1); v += 16;
-    put_lit_vertex(rdram, v, l, to, hd, 0, 0, 0, 0, 1); v += 16;
-    put_lit_vertex(rdram, v, r, bo, -hd, 0, 32, 0, 0, -1); v += 16;    // 4-7: back
-    put_lit_vertex(rdram, v, l, bo, -hd, sw, 32, 0, 0, -1); v += 16;
-    put_lit_vertex(rdram, v, l, to, -hd, sw, 0, 0, 0, -1); v += 16;
-    put_lit_vertex(rdram, v, r, to, -hd, 0, 0, 0, 0, -1); v += 16;
-    for (int k = 1; k < kLayers - 1; k++) {                               // 8-23: between
-        const float z = hd - 2.0f * hd * static_cast<float>(k) / static_cast<float>(kLayers - 1);
-        put_lit_vertex(rdram, v, l, bo, z, 0, 32, 0, 0, 1); v += 16;
-        put_lit_vertex(rdram, v, r, bo, z, sw, 32, 0, 0, 1); v += 16;
-        put_lit_vertex(rdram, v, r, to, z, sw, 0, 0, 0, 1); v += 16;
-        put_lit_vertex(rdram, v, l, to, z, 0, 0, 0, 0, 1); v += 16;
-    }
-    const uint32_t nverts = 8 + 4 * (kLayers - 2);
     uint32_t dl = list;
     auto cmd = [&](uint32_t w0, uint32_t w1) {
         word(rdram, dl) = w0;
@@ -1027,50 +920,51 @@ uint32_t icon_tile(uint8_t* rdram, const recomp_context* ctx, int a, int b) {
         dl += 8;
     };
     cmd(0xE7000000, 0);
-    cmd(0xD7000002, 0xFFFFFFFF);  // texture on, full scale
-    cmd(0xE3001001, 0x00000000);  // no palette
-    cmd(0xE3000C00, 0x00080000);  // perspective correction
-    cmd(0xE3001201, 0x00002000);  // bilinear
-    cmd(0xE3000F00, 0x00000000);  // LOD: tile
-    cmd(0xE3000D01, 0x00000000);  // detail: clamp
-    cmd(0xE3001402, 0x00000C00);  // convert: filter (RGB)
-    cmd(0xE200001C, 0x00553078);  // render mode: AA, z-buffered, cut out by the texture's alpha
+    cmd(0xD7000000, 0);           // texture off
+    cmd(0xE200001C, 0x00552078);  // render mode: AA, z-buffered, opaque
     const uint32_t clear = 0x00000200 | 0x00010000 | 0x00040000 | 0x00080000;
     const uint32_t set = 0x00000001 | 0x00000004 | 0x00000400 | 0x00020000 | 0x00200000;
     cmd(0xD9000000 | (~clear & 0x00FFFFFF), set);  // z, shade, smooth, lit, back faces culled
-    cmd(0xFC127E24, 0xFFFFF3F9);  // combine: texel x shade, texel alpha (both cycles)
-    // gDPLoadTextureBlock(tex, RGBA, 16b, width, 32, clamp)
-    if (width == 24) {
-        cmd(0xFD100000, tex);
-        cmd(0xF5100000, 0x07080200);
-        cmd(0xE6000000, 0);
-        cmd(0xF3000000, 0x072FF156);
-        cmd(0xE7000000, 0);
-        cmd(0xF5100C00, 0x00080200);
-        cmd(0xF2000000, 0x0005C07C);
-    } else {
-        cmd(0xFD100000, tex);
-        cmd(0xF5100000, 0x07080200);
-        cmd(0xE6000000, 0);
-        cmd(0xF3000000, 0x075FF0AB);
-        cmd(0xE7000000, 0);
-        cmd(0xF5101800, 0x00080200);
-        cmd(0xF2000000, 0x000BC07C);
-    }
-    cmd(0x01000000 | (nverts << 12) | (nverts << 1), verts);
-    cmd(0x06000204, 0x00000406);  // front: 0 1 2, 0 2 3
-    cmd(0x06080A0C, 0x00080C0E);  // back: 4 5 6, 4 6 7
-    // The layers between: unlit, two-sided, the texture darkened.
-    cmd(0xD9000000 | (~(0x00000600u | 0x00020000u) & 0x00FFFFFF), 0);
-    cmd(0xFC11FE23, 0xFFFFF3F9);  // combine: texel x primitive colour, texel alpha
-    cmd(0xFA000000, 0x8C8C8CFF);
-    for (uint32_t k = 0; k < kLayers - 2; k++) {
-        const uint32_t o = 8 + 4 * k;
-        cmd(0x06000000 | ((o * 2) << 16) | (((o + 1) * 2) << 8) | ((o + 2) * 2),
-            ((o * 2) << 16) | (((o + 2) * 2) << 8) | ((o + 3) * 2));
+    cmd(0xFC327E64, 0xFFFFFDFE);  // combine: primitive colour x shade (both cycles)
+    uint32_t v = base;
+    uint32_t color = 0xFFFFFFFF;
+    const int icons[2] = {a, b};
+    for (int half = 0; half < (b == 0 ? 1 : 2); half++) {
+        const float scale = (b == 0 ? 0.36f : 0.27f) / 4.0f;  // design units are quarter units, ~100 high
+        const float ox = b == 0 ? 0.0f : (half == 0 ? -15.0f : 15.0f), oy = 28.0f;
+        for (const IconBatch& batch : kIconBatches) {
+            if (batch.icon != icons[half] - 1) continue;
+            if (batch.color != color) {
+                color = batch.color;
+                cmd(0xFA000000, (color << 8) | 0xFF);
+            }
+            const uint32_t first = v;
+            for (int i = 0; i < batch.vcount; i++) {
+                const IconVertex& iv = kIconVertices[batch.vfirst + i];
+                auto s16 = [](float f) { return static_cast<uint32_t>(static_cast<uint16_t>(static_cast<int16_t>(std::lround(f)))); };
+                word(rdram, v + 0) = (s16(ox + iv.x * scale) << 16) | s16(oy + iv.y * scale);
+                word(rdram, v + 4) = s16(iv.z * scale) << 16;
+                word(rdram, v + 8) = 0;
+                word(rdram, v + 12) = (static_cast<uint32_t>(static_cast<uint8_t>(iv.nx)) << 24) |
+                                      (static_cast<uint32_t>(static_cast<uint8_t>(iv.ny)) << 16) |
+                                      (static_cast<uint32_t>(static_cast<uint8_t>(iv.nz)) << 8) | 0xFF;
+                v += 16;
+            }
+            const uint32_t n = batch.vcount;
+            cmd(0x01000000 | (n << 12) | (n << 1), first);
+            for (int t = 0; t < batch.tcount; t += 2) {
+                const uint8_t* p = kIconTriangles[batch.tfirst + t];
+                const uint32_t w0 = (p[0] * 2u << 16) | (p[1] * 2u << 8) | (p[2] * 2u);
+                if (t + 1 < batch.tcount) {
+                    const uint8_t* q = kIconTriangles[batch.tfirst + t + 1];
+                    cmd(0x06000000 | w0, (q[0] * 2u << 16) | (q[1] * 2u << 8) | (q[2] * 2u));
+                } else {
+                    cmd(0x05000000 | w0, 0);
+                }
+            }
+        }
     }
     cmd(0xE7000000, 0);
-    cmd(0xD7000000, 0);  // texture off
     cmd(0xDF000000, 0);
     word(rdram, payload + 0) = 1;
     word(rdram, payload + 4) = list;
