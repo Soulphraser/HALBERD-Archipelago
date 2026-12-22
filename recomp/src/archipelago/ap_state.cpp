@@ -59,6 +59,7 @@ struct SeedState {
     bool goal = false;
     std::vector<int64_t> order;               // randomizer: checks, in the order they were made
     std::map<int64_t, int64_t> placements;    // randomizer: location -> item
+    std::map<int64_t, LocationItem> scouts;   // Archipelago: what's at our locations
     bool dirty = false;
 } g_seed;
 uint64_t g_goal_sent_session = 0;  // the connection the goal was last reported on
@@ -111,6 +112,12 @@ bool write_json(const std::filesystem::path& p, const json& j) {
     return !ec;
 }
 
+json scouts_json() {  // g_mutex held
+    json o = json::object();
+    for (const auto& [loc, li] : g_seed.scouts) o[std::to_string(loc)] = json::array({li.item, li.ours ? 1 : 0, li.flags});
+    return o;
+}
+
 void save_config_locked() {
     json j = {
         {"mode", static_cast<int>(g_config.mode)},
@@ -157,6 +164,16 @@ void load_seed_locked() {
         g_seed.applied = j.value("applied", static_cast<size_t>(0));
         g_seed.goal = j.value("goal", false);
         if (j.contains("order")) for (const json& l : j["order"]) g_seed.order.push_back(l.get<int64_t>());
+        if (j.contains("scouts") && j["scouts"].is_object()) {
+            for (const auto& [loc, v] : j["scouts"].items()) {
+                if (!v.is_array() || v.size() < 3) continue;
+                LocationItem li;
+                li.item = v[0].get<int64_t>();
+                li.ours = v[1].get<int>() != 0;
+                li.flags = v[2].get<int>();
+                g_seed.scouts[std::stoll(loc)] = li;
+            }
+        }
         if (g_seed.slot_data.is_object() && g_seed.slot_data.contains("rando_placements")) {
             for (const auto& [loc, item] : g_seed.slot_data["rando_placements"].items()) {
                 g_seed.placements[std::stoll(loc)] = item.get<int64_t>();
@@ -185,6 +202,7 @@ void save_seed_locked() {
         {"applied", g_seed.applied},
         {"goal", g_seed.goal},
         {"order", g_seed.order},
+        {"scouts", scouts_json()},
     };
     if (write_json(seed_path(g_run_key), j)) {
         g_seed.dirty = false;
@@ -293,6 +311,21 @@ bool active() {
 Mode run_mode() {
     std::lock_guard lock{g_mutex};
     return g_run_mode;
+}
+
+bool location_item(int64_t location, LocationItem& out) {
+    std::lock_guard lock{g_mutex};
+    if (g_run_key.empty()) return false;
+    if (g_run_mode == Mode::Randomizer) {
+        auto it = g_seed.placements.find(location);
+        if (it == g_seed.placements.end()) return false;
+        out = LocationItem{it->second, true, 0};
+        return true;
+    }
+    auto it = g_seed.scouts.find(location);
+    if (it == g_seed.scouts.end()) return false;
+    out = it->second;
+    return true;
 }
 
 std::string setup_problem() {
@@ -481,7 +514,16 @@ void state_frame() {
             const json sd = slot_data();
             const std::vector<NetworkItem> its = items();
             const std::set<int64_t> checked = checked_locations();
+            const std::map<int64_t, NetworkItem> scouted = scouted_locations();
+            const int my_slot = status().slot;
             std::lock_guard lock{g_mutex};
+            for (const auto& [loc, n] : scouted) {
+                LocationItem li;
+                li.item = n.item;
+                li.ours = n.player == my_slot;
+                li.flags = n.flags;
+                g_seed.scouts[loc] = li;
+            }
             if (sd.is_object() && !sd.empty()) g_seed.slot_data = sd;
             if (its.size() >= g_seed.items.size()) {
                 g_seed.items.clear();

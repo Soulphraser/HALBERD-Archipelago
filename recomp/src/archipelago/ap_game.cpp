@@ -419,6 +419,7 @@ bool has_friend(int i) {
 recomp_func_t* g_play_sound = nullptr;
 recomp_func_t* g_func_800AB490 = nullptr;
 recomp_func_t* g_func_80122F94 = nullptr;
+recomp_func_t* g_func_800FCDC0 = nullptr;  // spawn an entity (test aid)
 
 int32_t call(uint8_t* rdram, const recomp_context* ctx, recomp_func_t* f, uint32_t a0, uint32_t a1 = 0) {
     recomp_context c = *ctx;
@@ -521,6 +522,8 @@ void game_boot(uint8_t*) {
     }
 }
 
+void test_spawn(uint8_t* rdram, bool in_level);
+
 void game_update(uint8_t* rdram) {
     if (!active()) return;
     // A room joined with no seed save yet: remember it, and restart into it
@@ -551,6 +554,7 @@ void game_update(uint8_t* rdram) {
     // DeathLink from someone else: Kirby is crushed (in a level, while up;
     // around_collision does it).
     const bool in_level = static_cast<int32_t>(word(rdram, kGameState)) == kStateInLevel && word(rdram, kHpShown) != 0;
+    test_spawn(rdram, in_level);
     std::string source, cause;
     if (!g_death_pending && in_level && take_death(source, cause)) {
         g_death_pending = true;
@@ -705,6 +709,231 @@ void entry_shard_taken(uint8_t* rdram, recomp_context* ctx) {
     if (loc > 0) mark_location(loc);
 }
 
+// ------------------------------------------------------------ items shown in the game
+
+// Free RAM above the game's 4 MB heap (it ends at 0x80400000; the recomp's
+// RDRAM is 8 MB): HALBERD's own display lists and a scratch stack.
+constexpr uint32_t kScratch = 0x80780000;
+constexpr uint32_t kScratchStack = 0x807F0000;  // grows down from here
+constexpr uint32_t kItemModels = 0x801C3030;    // D_801C3030_ovl7: each item type's model (kind 3)
+constexpr uint32_t kShardSave = 0x800E91E0;     // ((s32 *) &D_800E9020[0x70])[id]: a shard's number
+
+// The model of an item of ours, or 0 when the game has none for it.
+uint32_t model_for_item(int64_t item) {
+    switch (item) {
+        case 0x20: return 0x100CC;  // Crystal Shard
+        case 0x21: return 0x100D1;  // 1-Up
+        case 0x22: return 0x100C5;  // Maxim Tomato
+        case 0x23: return 0x100C6;  // Invincibility Candy
+        case 0x24: return 0x100CB;  // Small Star
+        case 0x25: return 0x100CA;  // Ice Cream (item type 4)
+        case 0x26: return 0x100C8;  // Cake (type 2)
+        case 0x27: return 0x100C7;  // Sandwich (type 1)
+        case 0x28: return 0x100C9;  // Meat (type 3)
+        default: return 0;  // abilities, Power Combos, friends: the game has no object for them
+    }
+}
+
+// The location of the item object being set up (a shard, or a consumable
+// spot that is a check), or -1.
+int64_t item_object_location(uint8_t* rdram, int id, uint16_t type) {
+    if (type == 7) {
+        const int i = static_cast<int>(static_cast<int32_t>(word(rdram, kShardSave + 4 * id)) % 3);
+        return shard_location(static_cast<int>(word(rdram, kWorld)), static_cast<int>(word(rdram, kStage)), i);
+    }
+    if (type < 5 || type == 6 || type == 9) {
+        const uint32_t spawn = byte_at(rdram, kObjSpawn + id);
+        if (spawn >= 64) return -1;
+        const uint32_t offset = word(rdram, kWorld) * 512 + word(rdram, kStage) * 128 + word(rdram, kArea) * 16;
+        return consumable_location(offset, 1ull << spawn);
+    }
+    return -1;
+}
+
+// ---- Archipelago's logo: six coloured discs in a ring, each with a white
+// rim, as an F3DEX2 display list of HALBERD's own (vertex colours, no
+// texture), drawn in place of the item's model.
+
+constexpr uint32_t kLogoDL = kScratch;               // the display list
+constexpr uint32_t kLogoVerts = kScratch + 0x1000;   // its vertices
+constexpr uint32_t kEmptyDL = kScratch + 0x0FF0;     // a list that draws nothing
+constexpr uint32_t kLogoPayload = kScratch + 0x0FC0;  // {1, logo}, {4, 0}: for models whose nodes hold
+constexpr uint32_t kEmptyPayload = kScratch + 0x0FE0; // {4, 0}            payload lists (render type D)
+constexpr int kDiscSegments = 16;
+
+void put_vertex(uint8_t* rdram, uint32_t at, float x, float y, float z, uint32_t rgb) {
+    auto s16 = [](float v) { return static_cast<uint32_t>(static_cast<uint16_t>(static_cast<int16_t>(std::lround(v)))); };
+    word(rdram, at + 0) = (s16(x) << 16) | s16(y);
+    word(rdram, at + 4) = s16(z) << 16;  // flag 0
+    word(rdram, at + 8) = 0;             // s, t
+    word(rdram, at + 12) = (rgb << 8) | 0xFF;
+}
+
+void build_logo(uint8_t* rdram) {
+    // Logo colours, top then clockwise (from Archipelago's icon).
+    static const uint32_t kColors[6] = {0xCA6E7C, 0x78C478, 0xCA92C6, 0xDAA07C, 0x7880C2, 0xEEE296};
+    static const float kAngles[6] = {90.0f, 30.0f, -30.0f, -90.0f, -150.0f, 150.0f};
+    constexpr float kRing = 16.0f, kDisc = 10.5f, kRim = 12.0f, kCenterY = 26.0f;
+    // Draw order: the bottom (orange) disc on top, as in the icon.
+    static const int kOrder[6] = {0, 5, 1, 4, 2, 3};
+    uint32_t dl = kLogoDL;
+    auto cmd = [&](uint32_t w0, uint32_t w1) {
+        word(rdram, dl) = w0;
+        word(rdram, dl + 4) = w1;
+        dl += 8;
+    };
+    cmd(0xE7000000, 0);  // pipe sync
+    cmd(0xD7000000, 0);  // texture off
+    cmd(0xFCFFFFFF, 0xFFFE793C);  // combine: shade colour (both cycles)
+    // Render mode: AA, opaque, z-compared but not z-written: the parts lie in
+    // one plane and are drawn in order (rims, then discs), and the world
+    // still hides the logo.
+    cmd(0xE200001C, 0x00552058);
+    // Geometry: z-buffer, shade, smooth; no culling, fog, lighting or texgen.
+    const uint32_t clear = 0x00000600 | 0x00010000 | 0x00020000 | 0x00040000 | 0x00080000;
+    const uint32_t set = 0x00000001 | 0x00000004 | 0x00200000;
+    cmd(0xD9000000 | (~clear & 0x00FFFFFF), set);
+    uint32_t v = kLogoVerts;
+    for (int layer = 0; layer < 2; layer++) {  // rims behind, then the discs
+        for (int k = 0; k < 6; k++) {
+            const int d = kOrder[k];
+            const float a = kAngles[d] * 3.14159265f / 180.0f;
+            const float cx = kRing * std::cos(a), cy = kCenterY + kRing * std::sin(a);
+            const float r = layer == 0 ? kRim : kDisc;
+            const float z = 0.0f;
+            const uint32_t color = layer == 0 ? 0xFFFFFF : kColors[d];
+            const uint32_t first = v;
+            put_vertex(rdram, v, cx, cy, z, color);
+            v += 16;
+            for (int i = 0; i < kDiscSegments; i++) {
+                const float t = 2.0f * 3.14159265f * i / kDiscSegments;
+                put_vertex(rdram, v, cx + r * std::cos(t), cy + r * std::sin(t), z, color);
+                v += 16;
+            }
+            const uint32_t n = kDiscSegments + 1;
+            cmd(0x01000000 | (n << 12) | (n << 1), first);  // load the n vertices at 0
+            for (int i = 0; i < kDiscSegments; i += 2) {
+                const uint32_t a1 = 1 + i, b1 = 1 + (i + 1) % kDiscSegments;
+                const uint32_t a2 = 1 + (i + 1) % kDiscSegments, b2 = 1 + (i + 2) % kDiscSegments;
+                cmd(0x06000000 | (0u << 16) | ((a1 * 2) << 8) | (b1 * 2), (0u << 16) | ((a2 * 2) << 8) | (b2 * 2));
+            }
+        }
+    }
+    cmd(0xE7000000, 0);
+    cmd(0xDF000000, 0);  // end
+    word(rdram, kEmptyDL) = 0xDF000000;
+    word(rdram, kEmptyDL + 4) = 0;
+    word(rdram, kLogoPayload + 0) = 1;
+    word(rdram, kLogoPayload + 4) = kLogoDL;
+    word(rdram, kLogoPayload + 8) = 4;
+    word(rdram, kLogoPayload + 12) = 0;
+    word(rdram, kEmptyPayload + 0) = 4;
+    word(rdram, kEmptyPayload + 4) = 0;
+}
+
+// The model's display lists: the logo in the first, nothing in the rest.
+void show_logo(uint8_t* rdram, uint32_t gobj) {
+    build_logo(rdram);
+    uint32_t stack[32];
+    int n = 0;
+    const uint32_t root = word(rdram, gobj + 0x3C);
+    if (root) stack[n++] = root;
+    bool placed = false;
+    for (int guard = 0; n > 0 && guard < 64; guard++) {
+        const uint32_t d = stack[--n];
+        const uint32_t data = word(rdram, d + 0x50);
+        if (data != 0) {
+            // A display list (a segment address, or a GBI command first), or a
+            // payload list of {kind, display list} ending in kind 4.
+            const bool in_ram = (data & 0xFF800000) == 0x80000000;
+            const bool payload = in_ram && word(rdram, data) < 0x10;
+            if (payload) {
+                word(rdram, d + 0x50) = placed ? kEmptyPayload : kLogoPayload;
+            } else {
+                word(rdram, d + 0x50) = placed ? kEmptyDL : kLogoDL;
+            }
+            placed = true;
+        }
+        const uint32_t next = word(rdram, d + 0x08), child = word(rdram, d + 0x10);
+        if (next && n < 31) stack[n++] = next;
+        if (child && n < 31) stack[n++] = child;
+    }
+}
+
+// Test aid: HALBERD_TEST_SPAWN=<item type>[,<number>] puts that item (bank 3)
+// next to Kirby once he's been in a level for 2 s.
+void test_spawn(uint8_t* rdram, bool in_level) {
+    static const char* spec = std::getenv("HALBERD_TEST_SPAWN");
+    static int frames = 0;
+    static bool done = false;
+    if (spec == nullptr || done || g_func_800FCDC0 == nullptr) return;
+    if (!in_level) {
+        frames = 0;
+        return;
+    }
+    if (++frames < 20) return;  // (called ten times a second)
+    done = true;
+    int type = 7, number = 0;
+    std::sscanf(spec, "%d,%d", &type, &number);
+    const uint32_t pos = kScratch + 0x7F00, angle = pos + 12, scale = pos + 24;
+    set_float(rdram, pos, float_at(rdram, 0x800E25D0) + 60.0f);
+    set_float(rdram, pos + 4, float_at(rdram, 0x800E2790) + 20.0f);
+    set_float(rdram, pos + 8, float_at(rdram, 0x800E2950));
+    for (int k = 0; k < 3; k++) {
+        set_float(rdram, angle + 4 * k, 0.0f);
+        set_float(rdram, scale + 4 * k, 1.0f);
+    }
+    recomp_context c{};
+    c.r29 = sreg(kScratchStack - 0x100);
+    c.r4 = sreg(0xFF);
+    c.r5 = 3;
+    c.r6 = type;
+    c.r7 = 0;
+    const uint32_t sp = kScratchStack - 0x100;
+    word(rdram, sp + 0x10) = 1;  // respawn flag
+    word(rdram, sp + 0x14) = 0;
+    word(rdram, sp + 0x18) = static_cast<uint32_t>(number);
+    word(rdram, sp + 0x1C) = pos;
+    word(rdram, sp + 0x20) = angle;
+    word(rdram, sp + 0x24) = scale;
+    g_func_800FCDC0(rdram, &c);
+    fprintf(stdout, "[halberd] archipelago: test: spawned item %d (%d): track %d\n", type, number,
+            static_cast<int32_t>(c.r2));
+    fflush(stdout);
+}
+
+void around_item_model(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original) {
+    const uint32_t gobj = word(rdram, kCurrentObj);
+    const int id = gobj ? static_cast<int32_t>(word(rdram, gobj)) : -1;
+    if (!g_playing || id < 0 || id >= 0x70 || byte_at(rdram, kObjKind + id) != 3) {
+        original(rdram, ctx);
+        return;
+    }
+    const uint16_t type = half_at(rdram, kObjType + 2 * id);
+    const int64_t loc = item_object_location(rdram, id, type);
+    LocationItem li;
+    if (loc < 0 || location_done(loc) || !location_item(loc, li)) {
+        original(rdram, ctx);
+        return;
+    }
+    const uint32_t model = li.ours ? model_for_item(li.item) : 0;
+    if (model != 0 && type < 14) {
+        // The game loads its model from the item type's table entry: that
+        // item's model, for this object.
+        const uint32_t slot = kItemModels + 4 * type;
+        const uint32_t before = word(rdram, slot);
+        word(rdram, slot) = model;
+        original(rdram, ctx);
+        word(rdram, slot) = before;
+    } else {
+        original(rdram, ctx);
+        show_logo(rdram, gobj);  // another player's item, or one with no model of its own
+    }
+    fprintf(stdout, "[halberd] archipelago: item %u at %s holds %s%s\n", type, local_location_name(loc).c_str(),
+            li.ours ? local_item_name(li.item).c_str() : "another player's item", model ? "" : " (no model)");
+    fflush(stdout);
+}
+
 // ------------------------------------------------------------ consumables, DeathLink
 
 void around_consumable_touch(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original) {
@@ -763,7 +992,9 @@ void around_collision(uint8_t* rdram, recomp_context* ctx, recomp_func_t* origin
 
 // ------------------------------------------------------------ friends
 
-void bind_functions(recomp_func_t* play_sound, recomp_func_t* func_800AB490, recomp_func_t* func_80122F94) {
+void bind_functions(recomp_func_t* play_sound, recomp_func_t* func_800AB490, recomp_func_t* func_80122F94,
+                    recomp_func_t* func_800FCDC0) {
+    g_func_800FCDC0 = func_800FCDC0;
     g_play_sound = play_sound;
     g_func_800AB490 = func_800AB490;
     g_func_80122F94 = func_80122F94;

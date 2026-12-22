@@ -15,6 +15,7 @@
 #define HALBERD_AP_CLIENT_HPP
 
 #include <cstdint>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -94,6 +95,9 @@ void storage_replace(const std::string& key, const nlohmann::json& value);
 
 // The server's text, oldest first; `since` is a count from an earlier call.
 std::vector<Message> messages(size_t since, size_t& total);
+// What's at our locations (asked for on connecting): location -> item,
+// its player (whose item it is) and flags (1 progression, 2 useful, 4 trap).
+std::map<int64_t, NetworkItem> scouted_locations();
 void say(const std::string& text);  // chat / server commands (!hint ...)
 // A message of HALBERD's own in the log (and, about_me, over the game): the
 // randomizer's "found" lines.

@@ -96,6 +96,13 @@ std::string connected_save_key();
 bool restart_needed(std::string& why);
 
 // The seed's data: from the server when connected, else from the cache.
+// What one of our locations holds.
+struct LocationItem {
+    int64_t item = 0;
+    bool ours = true;  // an item for this game (else another player's)
+    int flags = 0;     // 1 progression, 2 useful, 4 trap
+};
+
 struct SeedData {
     bool valid = false;
     nlohmann::json slot_data;
@@ -103,6 +110,9 @@ struct SeedData {
     std::vector<int> item_players;
 };
 SeedData seed_data();
+// What a location of ours holds, if known (randomizer: always; Archipelago:
+// once the room has been asked, which is cached for playing offline).
+bool location_item(int64_t location, LocationItem& out);
 
 // Locations this seed has checked here or on the server (stage clears are
 // also kept locally for the stage map).
@@ -151,7 +161,12 @@ void hook_sled_waddle(uint8_t* rdram, recomp_context* ctx);
 void hook_cart_waddle_a(uint8_t* rdram, recomp_context* ctx);
 void hook_cart_waddle_b(uint8_t* rdram, recomp_context* ctx);
 // Game functions those hooks call (game_code.cpp binds them).
-void bind_functions(recomp_func_t* play_sound, recomp_func_t* func_800AB490, recomp_func_t* func_80122F94);
+void bind_functions(recomp_func_t* play_sound, recomp_func_t* func_800AB490, recomp_func_t* func_80122F94,
+                    recomp_func_t* func_800FCDC0);
+// An item object's model (func_80199084_ovl7): a shard or consumable spot
+// that holds another item looks like that item, or like Archipelago's logo
+// when it's another player's.
+void around_item_model(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original);
 void entry_bridge_visual(uint8_t* rdram, recomp_context* ctx);  // func_8021F0A4_ovl19 starts
 void entry_paint_visual(uint8_t* rdram, recomp_context* ctx);   // func_80220F48_ovl19
 // The planet map's friends (func_801521AC_ovl4: is friend a0 shown?).

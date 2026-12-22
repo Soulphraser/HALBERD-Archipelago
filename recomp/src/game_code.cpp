@@ -371,6 +371,7 @@ constexpr Wrap kWraps[] = {
     {"func_801BD510_ovl7", nullptr, halberd::ap::around_consumable_touch},  // a consumable touched (Archipelago check)
     {"func_801A94D8_ovl7", nullptr, halberd::ap::around_consumable_eat},    // one swallowed: its effect
     {"func_801521AC_ovl4", nullptr, halberd::ap::around_map_friend},        // the planet map's friends
+    {"func_80199084_ovl7", nullptr, halberd::ap::around_item_model},        // an item's model (what it holds)
     {"func_80152124_ovl4", nullptr, halberd::ap::around_map_friends},
     {"func_80176490_ovl3", nullptr, halberd::coop_around_death},   // Kirby's death in a level
     {"func_801DC460_ovl17", nullptr, halberd::coop_around_death},  // and in the last boss's fight
@@ -1991,7 +1992,8 @@ bool build(std::vector<uint8_t>&& rom, Built& out) {
                        only_func_at(0x800A75B0), only_func_at(0x80020998), only_func_at(0x800FD754),
                        only_func_at(0x800A8234), only_func_at(0x800A22D4), only_func_at(0x800A7678),
                        only_func_at(0x8000B6BC));
-    halberd::ap::bind_functions(only_func_at(0x800A7678), only_func_at(0x800AB490), only_func_at(0x80122F94));
+    halberd::ap::bind_functions(only_func_at(0x800A7678), only_func_at(0x800AB490), only_func_at(0x80122F94),
+                                only_func_at(0x800FCDC0));
     halberd::coop_bind_friendly_fire(only_func_at(0x8010FC30), only_func_at(0x801105E8));
     halberd::coop_gulp_bind(only_func_at(0x801BBFE4), only_func_at(0x800B1EC8));  // the dump star, assign_new_process_entry
     halberd::coop_gulp_anim_bind(only_func_at(0x800A9F98), only_func_at(0x8000E324));  // func_800A9F98, animUpdateModelTreeAnimation

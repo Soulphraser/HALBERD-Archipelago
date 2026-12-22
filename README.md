@@ -108,6 +108,10 @@ and which corner it sits in, and (on Archipelago) show everyone's messages, not 
 - **Unlocks:** a planet opens after the boss before it is beaten; a boss opens once you have
   enough Crystal Shards. Dark Star needs all three friends and enough shards.
 - **Goal:** beat Zero-Two in Dark Star.
+- **What's there, in the game:** Crystal Shards (and consumables, when they're checks) look like the
+  item they hold: a Maxim Tomato, a 1-Up, a cake and so on. Another player's item, or one the game
+  has no object for (copy abilities, Power Combos, friends), shows as a spinning Archipelago logo.
+  A spot you've already collected looks as usual.
 
 ## Randomizer (offline, no server)
 

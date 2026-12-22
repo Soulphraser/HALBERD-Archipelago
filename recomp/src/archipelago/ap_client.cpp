@@ -72,6 +72,7 @@ struct Shared {
     uint64_t generation = 0;
     std::vector<NetworkItem> items;
     std::set<int64_t> checked, missing;
+    std::map<int64_t, NetworkItem> scouts;  // what's at each of our locations (LocationInfo)
     json slot_data;
     std::map<int, std::string> player_names;  // slot -> name (our team)
     std::map<int, std::string> player_games;  // slot -> game
@@ -403,6 +404,13 @@ void handle_command(ix::WebSocket& ws, const json& cmd) {  // g_mutex held
             for (const json& l : cmd["missing_locations"]) g.missing.insert(as_int(l));
         }
         g.slot_data = cmd.value("slot_data", json::object());
+        // What's at our locations, to show it in the game.
+        {
+            json locs = json::array();
+            for (int64_t l : g.checked) locs.push_back(l);
+            for (int64_t l : g.missing) locs.push_back(l);
+            ws.sendText(json::array({{{"cmd", "LocationScouts"}, {"locations", locs}, {"create_as_hint", 0}}}).dump());
+        }
         g.generation++;
         g.status.text = "Connected as " + g.slot_name;
         add_text("Connected to the room as " + g.slot_name + ".", kColorLocation);
@@ -452,6 +460,19 @@ void handle_command(ix::WebSocket& ws, const json& cmd) {  // g_mutex held
             return;
         }
         g.generation++;
+    } else if (name == "LocationInfo") {
+        if (cmd.contains("locations") && cmd["locations"].is_array()) {
+            for (const json& it : cmd["locations"]) {
+                NetworkItem n;
+                n.item = as_int(it.value("item", json(0)));
+                n.location = as_int(it.value("location", json(0)));
+                n.player = static_cast<int>(as_int(it.value("player", json(0))));
+                n.flags = static_cast<int>(as_int(it.value("flags", json(0))));
+                g.scouts[n.location] = n;
+            }
+            g.generation++;
+            log_line("scouted %s locations", std::to_string(cmd["locations"].size()));
+        }
     } else if (name == "RoomUpdate") {
         bool changed = false;
         if (cmd.contains("checked_locations")) {
@@ -666,6 +687,7 @@ void connect(const std::string& address, const std::string& slot_name, const std
     g.items.clear();
     g.checked.clear();
     g.missing.clear();
+    g.scouts.clear();
     g.slot_data = json();
     g.deaths.clear();
     g.generation++;
@@ -794,6 +816,11 @@ void add_local_message(const std::vector<MessagePart>& parts, bool about_me) {
     m.parts = parts;
     m.about_me = about_me;
     add_message(std::move(m));
+}
+
+std::map<int64_t, NetworkItem> scouted_locations() {
+    std::lock_guard lock{g_mutex};
+    return g.scouts;
 }
 
 void say(const std::string& text) {
