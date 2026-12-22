@@ -9,9 +9,10 @@
 // [controller], [hotkeys]; see settings.cpp for the defaults). The menu's
 // Controls page rebinds keys and controller inputs while the game runs.
 //
-// Ports. The keyboard plays on [input] keyboard_port (default 1). Each
-// controller takes the lowest free port the keyboard does not play on when
-// it connects, and keeps it until it disconnects; a controller with no
+// Ports. The keyboard plays on [input] keyboard_port (default 1). Without
+// the Co-op mod, the first controller plays on the keyboard's port too (one
+// player). Otherwise each controller takes the lowest free port the keyboard
+// does not play on when it connects, and keeps it until it disconnects; a controller with no
 // free port waits for one.
 //
 // What the game sees. Kirby 64 calls osContInit once at boot and from then
@@ -104,7 +105,19 @@ int keyboard_port_index() {
     return halberd::settings().keyboard_port - 1;  // -1 when the keyboard is off
 }
 
+// Without the Co-op mod there is one player: the first controller plays
+// with the keyboard, as player 1 (keyboard port), so it works in game. With
+// Co-op on, each controller gets a player of its own, as before.
+bool first_pad_shares_keyboard_locked() {
+    const int kb = keyboard_port_index();
+    if (kb < 0 || halberd::mod_enabled("halberd_co_op")) return false;
+    return std::none_of(g_pads.begin(), g_pads.end(), [kb](const Pad& pad) { return pad.port == kb; });
+}
+
 int pick_port_locked() {
+    if (first_pad_shares_keyboard_locked()) {
+        return keyboard_port_index();
+    }
     for (int p = 0; p < kPorts; p++) {
         if (p == keyboard_port_index()) {
             continue;
