@@ -184,15 +184,24 @@ void menu_page() {
 
     // ---- mode
     section("Mode");
-    bool enabled = c.enabled;
-    if (ImGui::Checkbox("Archipelago mode", &enabled)) {
-        c.enabled = enabled;
-        set_config(c);
+    {
+        static const char* const kModes[3] = {"Normal", "Archipelago", "Randomizer"};
+        int mode = static_cast<int>(c.mode);
+        for (int i = 0; i < 3; i++) {
+            if (i > 0) ImGui::SameLine();
+            if (ImGui::RadioButton(kModes[i], mode == i)) mode = i;
+        }
+        if (mode != static_cast<int>(c.mode)) {
+            c.mode = static_cast<Mode>(mode);
+            set_config(c);
+        }
     }
     ImGui::PushStyleColor(ImGuiCol_Text, kDim);
-    ImGui::TextWrapped(
-        "In Archipelago mode HALBERD plays the seed of the room below, with its own save for each seed. "
-        "Your normal saves are kept as they are; turn the mode off to play them again.");
+    ImGui::TextWrapped(c.mode == Mode::Archipelago
+                           ? "Archipelago: HALBERD plays the seed of the room below, with its own save for each seed."
+                       : c.mode == Mode::Randomizer
+                           ? "Randomizer: a seed made here, played offline, with its own save for each seed."
+                           : "The normal game with your normal saves (the other modes never touch them).");
     ImGui::PopStyleColor();
     std::string why;
     if (restart_needed(why)) {
@@ -202,7 +211,7 @@ void menu_page() {
         if (ImGui::Button("Restart now")) {
             const std::string key = connected_save_key();
             Config now = config();
-            if (now.enabled && !key.empty()) now.save_key = key;
+            if (now.mode == Mode::Archipelago && !key.empty()) now.save_key = key;
             store_fields();
             now.server = g_fields.server;
             now.slot = g_fields.slot;
@@ -212,6 +221,10 @@ void menu_page() {
         }
     }
 
+    if (c.mode == Mode::Randomizer) {
+        rando_menu_section();
+    }
+    if (c.mode == Mode::Archipelago) {
     // ---- connection
     section("Room");
     label("Server");
@@ -241,9 +254,9 @@ void menu_page() {
         ImGui::BeginDisabled(g_fields.server[0] == '\0' || g_fields.slot[0] == '\0');
         if (ImGui::Button("Connect")) {
             store_fields();
-            if (!config().enabled) {
+            if (config().mode != Mode::Archipelago) {
                 Config on = config();
-                on.enabled = true;
+                on.mode = Mode::Archipelago;
                 set_config(on);
             }
             connect(g_fields.server, g_fields.slot, g_fields.password, config().death_link);
@@ -261,13 +274,15 @@ void menu_page() {
     ImGui::PushStyleColor(ImGuiCol_Text, sc);
     ImGui::TextWrapped("%s", st.text.empty() ? "Not connected" : st.text.c_str());
     ImGui::PopStyleColor();
+    }  // Archipelago
 
     // ---- progress
     if (active()) {
         section("Seed");
         const std::string key = active_save_key();
         if (key.empty()) {
-            ImGui::TextWrapped("No seed yet: connect to a room to start its save.");
+            ImGui::TextWrapped(run_mode() == Mode::Randomizer ? "No seed yet: make one above."
+                                                              : "No seed yet: connect to a room to start its save.");
         } else {
             const Progress p = progress();
             ImGui::Text("Save: %s", key.c_str());
@@ -292,6 +307,7 @@ void menu_page() {
         }
     }
 
+    if (c.mode == Mode::Normal) return;
     // ---- the server's messages
     section("Messages");
     size_t total = 0;
@@ -306,6 +322,7 @@ void menu_page() {
         last_total = total;
     }
     ImGui::EndChild();
+    if (c.mode != Mode::Archipelago) return;
     ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 5.0f);
     const bool sent = ImGui::InputTextWithHint("##say", "chat, or !hint <item>", g_fields.say, sizeof(g_fields.say),
                                                ImGuiInputTextFlags_EnterReturnsTrue);

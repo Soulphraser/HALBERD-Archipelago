@@ -788,6 +788,14 @@ std::vector<Message> messages(size_t since, size_t& total) {
                                 g.messages.end());
 }
 
+void add_local_message(const std::vector<MessagePart>& parts, bool about_me) {
+    std::lock_guard lock{g_mutex};
+    Message m;
+    m.parts = parts;
+    m.about_me = about_me;
+    add_message(std::move(m));
+}
+
 void say(const std::string& text) {
     if (text.empty()) return;
     send_json(json::array({{{"cmd", "Say"}, {"text", text}}}));

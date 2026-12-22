@@ -1921,7 +1921,7 @@ ImDrawData* halberd::menu_build_frame(int width, int height) {
         if (ImGui::IsKeyPressed(ImGuiKey_GamepadR1) || (!typing && ImGui::IsKeyPressed(ImGuiKey_S))) {
             g_frame.requested_tab = (g_frame.tab + 1) % kTabCount;
         }
-        static const char* const kTabs[kTabCount] = {"Archipelago", "YAML", "Display", "Mods", "Cheats", "Controls", "General"};
+        static const char* const kTabs[kTabCount] = {"AP", "YAML", "Display", "Mods", "Cheats", "Controls", "General"};
         halberd::Settings& s = settings_for_menu();
         take_caught(s);
         if (static halberd::Settings shown = s; !(shown == s)) {

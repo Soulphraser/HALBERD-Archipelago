@@ -245,6 +245,8 @@ constexpr EntryHook kEntryHooks[] = {
     {"fatal_printf", hook_fatal_printf},  // (above)
     {"func_80000510", hook_update},  // gtlMain's stack check: once per game update (achievements.cpp, archipelago)
     {"func_800B9CB4", halberd::ap::entry_shard_taken},  // a crystal shard picked up (Archipelago check)
+    {"func_80220F48_ovl19", halberd::ap::entry_paint_visual},  // Adeleine's painting (hidden without her item)
+    {"func_8019B7D8_ovl7", halberd::ap::entry_consumable_effects_done},  // after a consumable's effects
 };
 
 // Run a host function instead of a game function: `hook` (when it returns
@@ -315,6 +317,21 @@ void around_boarding(uint8_t* rdram, recomp_context* ctx, recomp_func_t* origina
     halberd::coop_around_boarding(rdram, ctx, original, kNode);
 }
 
+// Archipelago (ap_game.cpp) on functions other parts also wrap.
+void around_bridge_all(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original) {
+    halberd::ap::entry_bridge_visual(rdram, ctx);  // King Dedede hidden without his item
+    around_boarding<10>(rdram, ctx, original);
+}
+void around_crush_all(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original) {
+    halberd::ap::crush_check(true);  // DeathLink: the wall check crushes Kirby
+    halberd::coop_around_crush(rdram, ctx, original);
+    halberd::ap::crush_check(false);
+}
+void around_change_hp_all(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original) {
+    if (halberd::ap::suppress_hp_change()) return;  // a consumable that was a check
+    halberd::around_change_hp(rdram, ctx, original);
+}
+
 constexpr Wrap kWraps[] = {
     {"func_80154D60_ovl6", nullptr, around_cutscene},  // a cutscene plays
     {"func_80159A54_ovl4", nullptr, around_world_select_all},  // the planet select (HALBERD_WARP, Archipelago)
@@ -341,7 +358,7 @@ constexpr Wrap kWraps[] = {
     {"func_801F2964_ovl10", nullptr, halberd::coop_around_draw},  // (Kirby in the goal room's game)
     {"func_80228C44_ovl19", nullptr, around_boarding<10>},  // Waddle Dee's log raft
     {"func_802284EC_ovl19", nullptr, around_boarding<5>},   // his sled
-    {"func_8021F0A4_ovl19", nullptr, around_boarding<10>},  // a helper's scene: 3-3's launch platform
+    {"func_8021F0A4_ovl19", nullptr, around_bridge_all},  // a helper's scene: 3-3's launch platform (boarding; Archipelago)
     {"func_80222038_ovl19", nullptr, around_boarding<6>},
     {"func_80222CE0_ovl19", nullptr, around_boarding<5>},
     {"draw_hp_segment", nullptr, halberd::coop_around_hud_pip},
@@ -349,7 +366,12 @@ constexpr Wrap kWraps[] = {
     {"func_800BDD08", nullptr, halberd::coop_around_hud},  // the HUD's tick
     {"func_800BD6E0", nullptr, halberd::coop_around_hud_tick},  // the HUD's health tick
     {"func_8011D40C", nullptr, halberd::coop_around_lost},
-    {"func_801212A4", nullptr, halberd::coop_around_crush},  // Kirby squeezed between two walls
+    {"func_801212A4", nullptr, around_crush_all},  // Kirby squeezed between two walls (co-op; DeathLink)
+    {"func_8010474C", nullptr, halberd::ap::around_collision},  // its wall test (DeathLink)
+    {"func_801BD510_ovl7", nullptr, halberd::ap::around_consumable_touch},  // a consumable touched (Archipelago check)
+    {"func_801A94D8_ovl7", nullptr, halberd::ap::around_consumable_eat},    // one swallowed: its effect
+    {"func_801521AC_ovl4", nullptr, halberd::ap::around_map_friend},        // the planet map's friends
+    {"func_80152124_ovl4", nullptr, halberd::ap::around_map_friends},
     {"func_80176490_ovl3", nullptr, halberd::coop_around_death},   // Kirby's death in a level
     {"func_801DC460_ovl17", nullptr, halberd::coop_around_death},  // and in the last boss's fight
     {"func_801E0A74_ovl17", nullptr, halberd::coop_around_last_boss_made},
@@ -427,7 +449,7 @@ constexpr Wrap kWraps[] = {
     {"func_80169430_ovl3", nullptr, halberd::coop_around_caught},  // an enemy catches a Kirby
     {"func_8011E244", nullptr, halberd::coop_around_stood_on},  // the moving piece Kirby stands on (3-3's logs)
     {"func_800F8560", nullptr, halberd::coop_around_area_kind},  // the area's kind: a partner's start in a Dedede area is a plain one
-    {"change_kirby_hp", nullptr, halberd::around_change_hp},  // Max Health; a hit on a helper's ride
+    {"change_kirby_hp", nullptr, around_change_hp_all},  // Max Health; a hit on a helper's ride
 };
 
 // Game functions the hook functions call, resolved when the code is built.
@@ -1154,6 +1176,18 @@ constexpr HookFuncDef kHookFuncs[] = {
     {"halberd_hook_state_800A2C80", hook_state_800A2C80},    // 0x80F00028, jal = 0x0C3C000A
     {"halberd_hook_kirby_speed", hook_kirby_speed},          // 0x80F00030, jal = 0x0C3C000C
     {"halberd_hook_logic_perspective", hook_logic_perspective},  // 0x80F00038, jal = 0x0C3C000E
+    // Archipelago: the friends' helper scenes (archipelago/ap_game.cpp)
+    {"halberd_hook_ap_bridge_dedede", halberd::ap::hook_bridge_dedede},    // 0x80F00040, jal = 0x0C3C0010
+    {"halberd_hook_ap_adeleine", halberd::ap::hook_adeleine},              // 0x80F00048, jal = 0x0C3C0012
+    {"halberd_hook_ap_ceiling_waddle", halberd::ap::hook_ceiling_waddle},  // 0x80F00050, jal = 0x0C3C0014
+    {"halberd_hook_ap_match_adeleine", halberd::ap::hook_match_adeleine},  // 0x80F00058, jal = 0x0C3C0016
+    {"halberd_hook_ap_adeleine_scale", halberd::ap::hook_adeleine_scale},  // 0x80F00060, jal = 0x0C3C0018
+    {"halberd_hook_ap_paint_adeleine", halberd::ap::hook_paint_adeleine},  // 0x80F00068, jal = 0x0C3C001A
+    {"halberd_hook_ap_wall_dedede", halberd::ap::hook_wall_dedede},        // 0x80F00070, jal = 0x0C3C001C
+    {"halberd_hook_ap_raft_waddle", halberd::ap::hook_raft_waddle},        // 0x80F00078, jal = 0x0C3C001E
+    {"halberd_hook_ap_sled_waddle", halberd::ap::hook_sled_waddle},        // 0x80F00080, jal = 0x0C3C0020
+    {"halberd_hook_ap_cart_waddle_a", halberd::ap::hook_cart_waddle_a},    // 0x80F00088, jal = 0x0C3C0022
+    {"halberd_hook_ap_cart_waddle_b", halberd::ap::hook_cart_waddle_b},    // 0x80F00090, jal = 0x0C3C0024
 };
 
 // ------------------------------------------------------------ threads
@@ -1431,7 +1465,7 @@ struct Built {
     bool cheats_compiled = false;  // a cheat's writes are in the code
 };
 Built g_built;
-recomp_func_t* g_hook_code[16] = {};  // kHookFuncs, compiled
+recomp_func_t* g_hook_code[32] = {};  // kHookFuncs, compiled
 
 // For crash reports: function start addresses (sorted) and their names.
 std::vector<std::pair<uintptr_t, std::string>> g_func_names;
@@ -1957,6 +1991,7 @@ bool build(std::vector<uint8_t>&& rom, Built& out) {
                        only_func_at(0x800A75B0), only_func_at(0x80020998), only_func_at(0x800FD754),
                        only_func_at(0x800A8234), only_func_at(0x800A22D4), only_func_at(0x800A7678),
                        only_func_at(0x8000B6BC));
+    halberd::ap::bind_functions(only_func_at(0x800A7678), only_func_at(0x800AB490), only_func_at(0x80122F94));
     halberd::coop_bind_friendly_fire(only_func_at(0x8010FC30), only_func_at(0x801105E8));
     halberd::coop_gulp_bind(only_func_at(0x801BBFE4), only_func_at(0x800B1EC8));  // the dump star, assign_new_process_entry
     halberd::coop_gulp_anim_bind(only_func_at(0x800A9F98), only_func_at(0x8000E324));  // func_800A9F98, animUpdateModelTreeAnimation

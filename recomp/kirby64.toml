@@ -202,3 +202,72 @@ value = 0x0C3C000E # jal HS64_PerspectiveF -> jal halberd_hook_logic_perspective
 func = "game_tick"
 vram = 0x800A3818
 value = 0x0C3C000A # jal func_800A2C80 -> jal halberd_hook_state_800A2C80
+
+# Archipelago / randomizer (src/archipelago/ap_game.cpp): the friends' helper
+# scenes in ovl19 help only once that friend's item is in (Silvris's APWorld
+# base patch, k64basepatch.asm). Outside those modes the hooks do what the
+# instruction did.
+[[patches.instruction]]
+func = "func_8021F0A4_ovl19"
+vram = 0x8021F0F8
+value = 0x0C3C0010 # sb $t1, 0xC($a0) -> jal halberd_hook_ap_bridge_dedede (King Dedede's bridge: Kirby's action only with his item)
+
+[[patches.instruction]]
+func = "func_8021F600_ovl19"
+vram = 0x8021F634
+value = 0x0C3C0012 # lw $t8, 0x6E64($t8) -> jal halberd_hook_ap_adeleine (nonzero without her item: she doesn't help)
+
+[[patches.instruction]]
+func = "func_8021FE5C_ovl19"
+vram = 0x8021FF34
+value = 0x0C3C0014 # lui $a2, 0x8013 -> jal halberd_hook_ap_ceiling_waddle (sets $a2; the ceiling ride's test fails without Waddle Dee)
+
+[[patches.instruction]]
+func = "func_80220B40_ovl19"
+vram = 0x80220BE0
+value = 0x0C3C0016 # jal func_800AB490 -> jal halberd_hook_ap_match_adeleine (calls it; 0 without Adeleine)
+
+[[patches.instruction]]
+func = "func_802209E4_ovl19"
+vram = 0x80220AD0
+value = 0x0C3C0018 # swc1 $f0, 0x4550($at) -> jal halberd_hook_ap_adeleine_scale (size 0 without Adeleine)
+
+[[patches.instruction]]
+func = "func_80220F8C_ovl19"
+vram = 0x80221054
+value = 0x0C3C0018 # swc1 $f0, 0x4550($at) -> jal halberd_hook_ap_adeleine_scale
+
+[[patches.instruction]]
+func = "func_8022159C_ovl19"
+vram = 0x802215FC
+value = 0x0C3C0018 # swc1 $f0, 0x4550($at) -> jal halberd_hook_ap_adeleine_scale
+
+[[patches.instruction]]
+func = "func_802211A0_ovl19"
+vram = 0x8022123C
+value = 0x0C3C001A # addiu $s4, $zero, 7 -> jal halberd_hook_ap_paint_adeleine (7, or a value that never comes without Adeleine)
+
+[[patches.instruction]]
+func = "func_80222038_ovl19"
+vram = 0x80222084
+value = 0x0C3C001C # sb $t9, 0xC($v0) -> jal halberd_hook_ap_wall_dedede (Kirby's action only with King Dedede)
+
+[[patches.instruction]]
+func = "func_80228C44_ovl19"
+vram = 0x80228D68
+value = 0x0C3C001E # sw $t7, 0xD50($at) -> jal halberd_hook_ap_raft_waddle (the raft's action only with Waddle Dee)
+
+[[patches.instruction]]
+func = "func_802284EC_ovl19"
+vram = 0x80228568
+value = 0x0C3C0020 # swc1 $f0, 0x64D0($at) -> jal halberd_hook_ap_sled_waddle (the sled's action only with Waddle Dee)
+
+[[patches.instruction]]
+func = "func_802283A8_ovl19"
+vram = 0x80228418
+value = 0x0C3C0022 # andi $a0, $t9, 0xFF -> jal halberd_hook_ap_cart_waddle_a (the cart's action only with Waddle Dee)
+
+[[patches.instruction]]
+func = "func_802283A8_ovl19"
+vram = 0x80228428
+value = 0x0C3C0024 # jal func_80122F94 -> jal halberd_hook_ap_cart_waddle_b (called only with Waddle Dee)

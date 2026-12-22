@@ -42,6 +42,18 @@
 //    food, Invincibility Candy, small star) are given in a level, once each
 //    (ap_state remembers how many were given).
 //
+//  * Consumables (options: 1-Ups, food, stars): one of those kinds touched
+//    or swallowed is the check of its spot (the base patch's table: the
+//    stage, area and spawn index), and does nothing else.
+//
+//  * Friends: Waddle Dee, Adeleine and King Dedede help in their scenes
+//    (ovl19) only once their item is in; until then they're hidden there and
+//    a "no" sound plays. The planet map shows the friends received.
+//
+//  * DeathLink: Kirby is crushed (the wall check, as the base patch does).
+//
+//  * Kirby's color (kirby_flavor_preset): the ROM's palettes at boot.
+//
 // Game addresses are from the decomp's symbols (recomp/symbols), names as
 // there; the meanings are the decomp's and the APWorld client's.
 
@@ -50,6 +62,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -134,6 +147,7 @@ struct Seed {
     bool fast_goal = false;
     int shards = 0;
     bool friends[3] = {};
+    int consumable_kinds = 0;  // 1 1-Ups, 2 food, 4 stars are checks
     uint64_t abilities = 0;  // bit (ability - 1): Kirby may keep it
     int base_abilities = 0;
     std::vector<int64_t> items;
@@ -193,6 +207,7 @@ Seed read_seed() {
         }
         seed.split_combos = sd.value("split_power_combos", 0) != 0;
         seed.fast_goal = sd.value("goal_speed", 0) != 0;
+        seed.consumable_kinds = sd.value("halberd_consumables", 0);
     } catch (const std::exception& e) {
         fprintf(stdout, "[halberd] archipelago: odd slot data (%s)\n", e.what());
     }
@@ -381,6 +396,111 @@ void update_tracker_key(uint8_t* rdram) {
 }
 
 std::atomic<bool> g_death_from_link{false};
+std::atomic<bool> g_death_pending{false};
+std::chrono::steady_clock::time_point g_death_since{};
+
+// For the hooks in game code (no lock there): refreshed each update.
+std::atomic<bool> g_playing{false};
+std::atomic<int> g_friend_bits{0};   // 1 Waddle Dee, 2 Adeleine, 4 King Dedede
+std::atomic<int> g_cons_kinds{0};
+
+void refresh_flags(const Seed& s) {
+    const bool on = active() && s.valid;
+    g_playing = on;
+    g_friend_bits = (s.friends[0] ? 1 : 0) | (s.friends[1] ? 2 : 0) | (s.friends[2] ? 4 : 0);
+    g_cons_kinds = s.consumable_kinds;
+}
+
+// Friend i (0 Waddle Dee, 1 Adeleine, 2 King Dedede) may help.
+bool has_friend(int i) {
+    return !g_playing || ((g_friend_bits >> i) & 1) != 0;
+}
+
+recomp_func_t* g_play_sound = nullptr;
+recomp_func_t* g_func_800AB490 = nullptr;
+recomp_func_t* g_func_80122F94 = nullptr;
+
+int32_t call(uint8_t* rdram, const recomp_context* ctx, recomp_func_t* f, uint32_t a0, uint32_t a1 = 0) {
+    recomp_context c = *ctx;
+    c.r4 = static_cast<gpr>(static_cast<int32_t>(a0));
+    c.r5 = static_cast<gpr>(static_cast<int32_t>(a1));
+    f(rdram, &c);
+    return static_cast<int32_t>(c.r2);
+}
+
+// The "can't" sound, at most every 2 s.
+void refuse(uint8_t* rdram, const recomp_context* ctx) {
+    static std::chrono::steady_clock::time_point last{};
+    const auto now = std::chrono::steady_clock::now();
+    if (now - last < std::chrono::seconds(2) || g_play_sound == nullptr) return;
+    last = now;
+    call(rdram, ctx, g_play_sound, 0x26A);
+}
+
+constexpr uint32_t kScaleX = 0x800E4550, kScaleY = 0x800E4710, kScaleZ = 0x800E48D0;  // gEntitiesScale*Array
+
+// An object (and those linked to it) drawn at size 0 (the patch's ScaleGObjNone).
+void hide_gobj(uint8_t* rdram, uint32_t gobj) {
+    for (int n = 0; n < 16 && gobj != 0; n++) {
+        const int32_t id = static_cast<int32_t>(word(rdram, gobj));
+        if (id <= 0 || id >= 0x70) break;
+        set_float(rdram, kScaleX + 4 * id, 0.0f);
+        set_float(rdram, kScaleY + 4 * id, 0.0f);
+        set_float(rdram, kScaleZ + 4 * id, 0.0f);
+        gobj = word(rdram, gobj + 4);
+    }
+}
+
+inline uint32_t reg(gpr r) {
+    return static_cast<uint32_t>(r);
+}
+inline gpr sreg(uint32_t v) {
+    return static_cast<gpr>(static_cast<int32_t>(v));
+}
+inline uint32_t float_bits(float f) {
+    uint32_t u;
+    std::memcpy(&u, &f, 4);
+    return u;
+}
+
+// ---- consumables
+
+constexpr uint32_t kCurrentObj = 0x8004A7C4;  // omCurrentObj
+constexpr uint32_t kObjKind = 0x800E7730;     // D_800E7730[id]: 3 an item
+constexpr uint32_t kObjType = 0x800E77A0;     // D_800E77A0[id] (u16): 0-4 food, 5 candy, 6 star, 9 1-Up
+constexpr uint32_t kObjSpawn = 0x800E76C0;    // D_800E76C0[id]: its index in the area's spawn list
+constexpr uint32_t kArea = 0x800BE508;        // D_800BE508: the area of the stage
+
+inline uint16_t half_at(uint8_t* rdram, uint32_t a) {
+    return *reinterpret_cast<uint16_t*>(rdram + ((a & 0x00FFFFFE) ^ 2));
+}
+
+// The current object, if it's a consumable whose spot is a check: its id and location.
+bool consumable_check(uint8_t* rdram, int& id, int64_t& location) {
+    if (!g_playing) return false;
+    const uint32_t gobj = word(rdram, kCurrentObj);
+    if (gobj == 0) return false;
+    id = static_cast<int32_t>(word(rdram, gobj));
+    if (id < 0 || id >= 0x70) return false;
+    if (byte_at(rdram, kObjKind + id) != 3) return false;
+    const uint16_t type = half_at(rdram, kObjType + 2 * id);
+    const int kinds = g_cons_kinds;
+    const bool on = (type < 5 && (kinds & 2)) || (type == 9 && (kinds & 1)) || (type == 6 && (kinds & 4));
+    if (!on) return false;
+    const uint32_t spawn = byte_at(rdram, kObjSpawn + id);
+    if (spawn >= 64) return false;
+    const uint32_t offset = word(rdram, kWorld) * 512 + word(rdram, kStage) * 128 + word(rdram, kArea) * 16;
+    location = consumable_location(offset, 1ull << spawn);
+    return location >= 0;
+}
+
+int g_touch_id = -1;         // a checked consumable being touched: its kind, put back after
+uint8_t g_touch_kind = 0;
+bool g_skip_hp = false;
+
+// ---- DeathLink
+
+bool g_in_crush = false;
 
 bool playing(const Seed& s) {
     return active() && s.valid;
@@ -395,6 +515,10 @@ void game_boot(uint8_t*) {
     if (done) return;
     done = true;
     select_save_file();
+    if (active()) {
+        const SeedData d = seed_data();
+        if (d.valid) apply_flavor(d.slot_data);
+    }
 }
 
 void game_update(uint8_t* rdram) {
@@ -420,18 +544,26 @@ void game_update(uint8_t* rdram) {
     state_frame();
     std::lock_guard lock{g_seed_mutex};
     const Seed& s = seed();
+    refresh_flags(s);
     if (!playing(s)) return;
     give_items(rdram, s);
     update_tracker_key(rdram);
-    // DeathLink from someone else: Kirby goes down (in a level, while up).
+    // DeathLink from someone else: Kirby is crushed (in a level, while up;
+    // around_collision does it).
+    const bool in_level = static_cast<int32_t>(word(rdram, kGameState)) == kStateInLevel && word(rdram, kHpShown) != 0;
     std::string source, cause;
-    if (static_cast<int32_t>(word(rdram, kGameState)) == kStateInLevel && word(rdram, kHpShown) != 0 &&
-        take_death(source, cause)) {
+    if (!g_death_pending && in_level && take_death(source, cause)) {
+        g_death_pending = true;
+        g_death_since = std::chrono::steady_clock::now();
+        fprintf(stdout, "[halberd] archipelago: DeathLink from %s\n", source.c_str());
+        fflush(stdout);
+    }
+    if (g_death_pending && in_level && std::chrono::steady_clock::now() - g_death_since > std::chrono::seconds(3)) {
+        // The crush didn't come (Kirby somewhere it isn't checked): his health then.
+        g_death_pending = false;
         g_death_from_link = true;
         set_float(rdram, kHp, 0.0f);
         word(rdram, kHpShown) = 0;
-        fprintf(stdout, "[halberd] archipelago: DeathLink from %s\n", source.c_str());
-        fflush(stdout);
     }
 }
 
@@ -468,6 +600,8 @@ void around_level_run(uint8_t* rdram, recomp_context* ctx, recomp_func_t* origin
     inner(rdram, ctx, original);
     if (!on) return;
     const int32_t result = static_cast<int32_t>(word(rdram, kLevelResult));
+    fprintf(stdout, "[halberd] archipelago: level %d-%d ended (%d)\n", map_world + 1, map_stage + 1, result);
+    fflush(stdout);
     const int played_world = static_cast<int>(word(rdram, kWorld));
     if (result == 3 && map_world >= 0 && map_world < kWorlds && map_stage >= 0 && map_stage < kRegularStages[map_world]) {
         mark_location(s.levels[map_world][map_stage]);
@@ -567,6 +701,195 @@ void entry_shard_taken(uint8_t* rdram, recomp_context* ctx) {
     const int64_t loc =
         shard_location(static_cast<int>(word(rdram, kWorld)), static_cast<int>(word(rdram, kStage)), i);
     if (loc > 0) mark_location(loc);
+}
+
+// ------------------------------------------------------------ consumables, DeathLink
+
+void around_consumable_touch(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original) {
+    int id = 0;
+    int64_t location = -1;
+    if (consumable_check(rdram, id, location)) {
+        mark_location(location);
+        // Nothing else: no health (change_kirby_hp skipped), no sound, star or life
+        // (the object's kind hidden until func_8019B7D8_ovl7, right after).
+        g_touch_id = id;
+        g_touch_kind = byte_at(rdram, kObjKind + id);
+        byte_at(rdram, kObjKind + id) = 0;
+        g_skip_hp = true;
+    }
+    original(rdram, ctx);
+}
+
+void entry_consumable_effects_done(uint8_t* rdram, recomp_context*) {
+    if (g_touch_id >= 0) {
+        byte_at(rdram, kObjKind + g_touch_id) = g_touch_kind;
+        g_touch_id = -1;
+    }
+    g_skip_hp = false;
+}
+
+bool suppress_hp_change() {
+    if (!g_skip_hp) return false;
+    g_skip_hp = false;
+    return true;
+}
+
+void around_consumable_eat(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original) {
+    int id = 0;
+    int64_t location = -1;
+    if (consumable_check(rdram, id, location)) {
+        mark_location(location);
+        return;  // swallowed: the check, not the food
+    }
+    original(rdram, ctx);
+}
+
+void crush_check(bool entering) {
+    g_in_crush = entering;
+}
+
+void around_collision(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original) {
+    if (g_in_crush && g_death_pending.exchange(false)) {
+        g_death_from_link = true;
+        ctx->r2 = 1;  // squeezed: Kirby goes down
+        return;
+    }
+    original(rdram, ctx);
+}
+
+// ------------------------------------------------------------ friends
+
+void bind_functions(recomp_func_t* play_sound, recomp_func_t* func_800AB490, recomp_func_t* func_80122F94) {
+    g_play_sound = play_sound;
+    g_func_800AB490 = func_800AB490;
+    g_func_80122F94 = func_80122F94;
+}
+
+// func_8021F0A4_ovl19 (King Dedede's bridge): `sb $t1, 0xC($a0)` (Kirby's action).
+void hook_bridge_dedede(uint8_t* rdram, recomp_context* ctx) {
+    if (has_friend(2)) {
+        byte_at(rdram, reg(ctx->r4) + 0xC) = static_cast<uint8_t>(ctx->r9);
+    } else {
+        byte_at(rdram, reg(ctx->r4) + 0xC) = 0;
+        refuse(rdram, ctx);
+    }
+}
+
+// func_8021F600_ovl19 (Adeleine): `lw $t8, 0x6E64($t8)`; nonzero skips her.
+void hook_adeleine(uint8_t* rdram, recomp_context* ctx) {
+    uint32_t v = word(rdram, reg(ctx->r24) + 0x6E64);
+    if (v == 0 && !has_friend(1)) {
+        v = 1;
+        hide_gobj(rdram, reg(ctx->r4));
+        refuse(rdram, ctx);
+    }
+    ctx->r24 = sreg(v);
+}
+
+// func_8021FE5C_ovl19 (Waddle Dee on the ceiling): `lui $a2, 0x8013` before
+// `c.lt.s $f0, $f4`: without him the test fails. (The jal's delay slot,
+// `addiu $a2, $a2, -0x1840`, runs first: $a2 gets its final value here.)
+void hook_ceiling_waddle(uint8_t* rdram, recomp_context* ctx) {
+    ctx->r6 = sreg(0x8012E7C0);
+    if (!has_friend(0) && ctx->f0.fl < ctx->f4.fl) {
+        ctx->f4.fl = -3.0e38f;
+        refuse(rdram, ctx);
+    }
+}
+
+// func_80220B40_ovl19 (Adeleine's match game): `jal func_800AB490`.
+void hook_match_adeleine(uint8_t* rdram, recomp_context* ctx) {
+    int32_t r = g_func_800AB490 ? call(rdram, ctx, g_func_800AB490, reg(ctx->r4)) : 0;
+    if (r != 0 && !has_friend(1)) {
+        r = 0;
+        refuse(rdram, ctx);
+    }
+    ctx->r2 = sreg(static_cast<uint32_t>(r));
+}
+
+// Adeleine's scenes: `swc1 $f0, 0x4550($at)` (her size, then Y and Z from $f0).
+void hook_adeleine_scale(uint8_t* rdram, recomp_context* ctx) {
+    if (!has_friend(1)) ctx->f0.fl = 0.0f;
+    word(rdram, reg(ctx->r1) + 0x4550) = float_bits(ctx->f0.fl);
+}
+
+// func_802211A0_ovl19 (Adeleine's painting): `addiu $s4, $zero, 7`, what
+// the painting waits for; without her it never comes.
+void hook_paint_adeleine(uint8_t*, recomp_context* ctx) {
+    ctx->r20 = has_friend(1) ? 7 : 0x7FFF;
+}
+
+// func_80222038_ovl19 (King Dedede at a wall): `sb $t9, 0xC($v0)`.
+void hook_wall_dedede(uint8_t* rdram, recomp_context* ctx) {
+    if (has_friend(2)) {
+        byte_at(rdram, reg(ctx->r2) + 0xC) = static_cast<uint8_t>(ctx->r25);
+    } else {
+        byte_at(rdram, reg(ctx->r2) + 0xC) = 0;
+        refuse(rdram, ctx);
+    }
+}
+
+// func_80228C44_ovl19 (Waddle Dee's raft): `sw $t7, 0xD50($at)`; the action
+// (`sb $t9, 0xC($a0)`) comes after: without him it stores what's there.
+void hook_raft_waddle(uint8_t* rdram, recomp_context* ctx) {
+    word(rdram, reg(ctx->r1) + 0xD50) = reg(ctx->r15);
+    if (!has_friend(0)) {
+        ctx->r25 = sreg(byte_at(rdram, reg(ctx->r4) + 0xC));
+        hide_gobj(rdram, reg(ctx->r3));
+        refuse(rdram, ctx);
+    }
+}
+
+// func_802284EC_ovl19 (Waddle Dee's sled): `swc1 $f0, 0x64D0($at)`; the
+// action (`sb $t4, 0xC($a2)`) comes after.
+void hook_sled_waddle(uint8_t* rdram, recomp_context* ctx) {
+    word(rdram, reg(ctx->r1) + 0x64D0) = float_bits(ctx->f0.fl);
+    if (!has_friend(0)) {
+        ctx->r12 = sreg(byte_at(rdram, reg(ctx->r6) + 0xC));
+        refuse(rdram, ctx);
+    }
+}
+
+// func_802283A8_ovl19 (Waddle Dee's cart): `andi $a0, $t9, 0xFF`; then the
+// action (`sb $t9, 0xC($v0)`) and func_80122F94 (hook_cart_waddle_b).
+void hook_cart_waddle_a(uint8_t* rdram, recomp_context* ctx) {
+    ctx->r4 = sreg(reg(ctx->r25) & 0xFF);
+    if (!has_friend(0)) ctx->r25 = sreg(byte_at(rdram, reg(ctx->r2) + 0xC));
+}
+void hook_cart_waddle_b(uint8_t* rdram, recomp_context* ctx) {
+    if (has_friend(0)) {
+        if (g_func_80122F94) call(rdram, ctx, g_func_80122F94, reg(ctx->r4), reg(ctx->r5));
+    } else {
+        hide_gobj(rdram, word(rdram, reg(ctx->r29) + 0x18));
+        refuse(rdram, ctx);
+    }
+}
+
+void entry_bridge_visual(uint8_t* rdram, recomp_context* ctx) {
+    if (!has_friend(2)) hide_gobj(rdram, reg(ctx->r4));
+}
+
+void entry_paint_visual(uint8_t* rdram, recomp_context* ctx) {
+    if (!has_friend(1)) hide_gobj(rdram, reg(ctx->r4));
+}
+
+void around_map_friend(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original) {
+    if (!g_playing) {
+        original(rdram, ctx);
+        return;
+    }
+    // 0 Kirby, 1 King Dedede, 2 Waddle Dee, 3 Adeleine
+    const int who = static_cast<int>(ctx->r4);
+    const bool shown = who == 0 ? true : who == 1 ? has_friend(2) : who == 2 ? has_friend(0) : has_friend(1);
+    ctx->r2 = shown ? 1 : 0;
+}
+
+void around_map_friends(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original) {
+    if (!g_playing) {
+        original(rdram, ctx);
+        return;
+    }
+    ctx->r2 = 4;  // everyone may be there: around_map_friend decides
 }
 
 Progress progress() {

@@ -274,6 +274,7 @@ add_executable(halberd-recomp
     src/archipelago/ap_game.cpp
     src/archipelago/ap_menu.cpp
     src/archipelago/ap_yaml.cpp
+    src/archipelago/ap_rando.cpp
     "${HALBERD_EMBEDDED_CPP}"
     # N64Recomp's reader for its configuration and symbol files, which its
     # library leaves to the command-line tools (unmodified source).

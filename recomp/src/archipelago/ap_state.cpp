@@ -12,6 +12,10 @@
 // and the seed's game save in <data>/saves/archipelago/<seed>_<slot>.bin,
 // so normal saves are never touched.
 //
+// Randomizer mode uses the same files: rando_<seed>_<hash>.json holds the
+// seed made here (slot data, and where every item is), the locations checked
+// in the order they were (the items received are theirs, in that order).
+//
 // The mode and the seed are fixed for a run: the save file is picked at boot
 // (select_save_file), before the game reads it. Turning the mode on or off,
 // or joining a room with another seed, takes a restart, which the menu
@@ -21,8 +25,10 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <cstdio>
 #include <fstream>
+#include <map>
 #include <mutex>
 #include <set>
 #include <sstream>
@@ -38,7 +44,7 @@ namespace {
 std::mutex g_mutex;
 std::filesystem::path g_dir;  // <data>/archipelago
 Config g_config;
-bool g_run_active = false;     // Archipelago mode for this run
+Mode g_run_mode = Mode::Normal;  // this run's mode
 std::string g_run_key;         // the seed save this run uses
 
 // The seed's state (g_run_key's file).
@@ -51,6 +57,8 @@ struct SeedState {
     std::set<int64_t> pending;  // checked here, not yet sent
     size_t applied = 0;
     bool goal = false;
+    std::vector<int64_t> order;               // randomizer: checks, in the order they were made
+    std::map<int64_t, int64_t> placements;    // randomizer: location -> item
     bool dirty = false;
 } g_seed;
 uint64_t g_goal_sent_session = 0;  // the connection the goal was last reported on
@@ -105,8 +113,16 @@ bool write_json(const std::filesystem::path& p, const json& j) {
 
 void save_config_locked() {
     json j = {
-        {"enabled", g_config.enabled}, {"server", g_config.server},         {"slot", g_config.slot},
-        {"password", g_config.password}, {"death_link", g_config.death_link}, {"save_key", g_config.save_key},
+        {"mode", static_cast<int>(g_config.mode)},
+        {"enabled", g_config.mode == Mode::Archipelago},  // (older builds read this)
+        {"server", g_config.server},
+        {"slot", g_config.slot},
+        {"password", g_config.password},
+        {"death_link", g_config.death_link},
+        {"save_key", g_config.save_key},
+        {"rando_seed", g_config.rando_seed},
+        {"rando_options", rando_options_to_json(g_config.rando)},
+        {"rando_key", g_config.rando_key},
     };
     if (!write_json(g_dir / "config.json", j)) log("couldn't write config.json");
 }
@@ -135,6 +151,12 @@ void load_seed_locked() {
         if (j.contains("pending")) for (const json& l : j["pending"]) g_seed.pending.insert(l.get<int64_t>());
         g_seed.applied = j.value("applied", static_cast<size_t>(0));
         g_seed.goal = j.value("goal", false);
+        if (j.contains("order")) for (const json& l : j["order"]) g_seed.order.push_back(l.get<int64_t>());
+        if (g_seed.slot_data.is_object() && g_seed.slot_data.contains("rando_placements")) {
+            for (const auto& [loc, item] : g_seed.slot_data["rando_placements"].items()) {
+                g_seed.placements[std::stoll(loc)] = item.get<int64_t>();
+            }
+        }
         log("seed " + g_run_key + ": " + std::to_string(g_seed.items.size()) + " items, " +
             std::to_string(g_seed.done.size()) + " checks, " + std::to_string(g_seed.pending.size()) + " to send");
     } catch (const std::exception& e) {
@@ -157,6 +179,7 @@ void save_seed_locked() {
         {"pending", std::vector<int64_t>(g_seed.pending.begin(), g_seed.pending.end())},
         {"applied", g_seed.applied},
         {"goal", g_seed.goal},
+        {"order", g_seed.order},
     };
     if (write_json(seed_path(g_run_key), j)) {
         g_seed.dirty = false;
@@ -167,6 +190,7 @@ void save_seed_locked() {
 
 // The connection is to this run's seed (or this run has no seed yet).
 bool connected_to_run_seed() {
+    if (g_run_mode != Mode::Archipelago) return false;
     const Status s = status();
     if (s.state != State::Connected) return false;
     return !g_run_key.empty() && connected_save_key() == g_run_key;
@@ -180,22 +204,62 @@ void state_init(const std::filesystem::path& data_dir) {
         g_dir = data_dir / "archipelago";
         json j;
         if (read_json(g_dir / "config.json", j) && j.is_object()) {
-            g_config.enabled = j.value("enabled", false);
+            if (j.contains("mode") && j["mode"].is_number_integer()) {
+                g_config.mode = static_cast<Mode>(std::clamp(j["mode"].get<int>(), 0, 2));
+            } else {
+                g_config.mode = j.value("enabled", false) ? Mode::Archipelago : Mode::Normal;
+            }
             g_config.server = j.value("server", std::string());
             g_config.slot = j.value("slot", std::string());
             g_config.password = j.value("password", std::string());
             g_config.death_link = j.value("death_link", false);
             g_config.save_key = j.value("save_key", std::string());
+            g_config.rando_seed = j.value("rando_seed", std::string());
+            g_config.rando = rando_options_from_json(j.value("rando_options", json::object()));
+            g_config.rando_key = j.value("rando_key", std::string());
         }
-        g_run_active = g_config.enabled;
-        g_run_key = g_run_active ? g_config.save_key : std::string();
+        // Test aid: HALBERD_RANDO_GENERATE=<seed text> makes that randomizer
+        // seed (options: config.json's, or HALBERD_RANDO_OPTIONS as JSON) and
+        // plays it; the spoiler log goes to archipelago/spoilers/.
+        if (const char* text = std::getenv("HALBERD_RANDO_GENERATE"); text != nullptr && *text) {
+            RandoOptions o = g_config.rando;
+            if (const char* oj = std::getenv("HALBERD_RANDO_OPTIONS"); oj != nullptr && *oj) {
+                try {
+                    o = rando_options_from_json(json::parse(oj));
+                } catch (const std::exception&) {
+                }
+            }
+            RandoSeed seed;
+            std::string why;
+            if (rando_generate(text, o, seed, why)) {
+                std::error_code ec;
+                if (!std::filesystem::exists(seed_path(seed.key), ec)) {
+                    write_json(seed_path(seed.key), json{{"slot_data", seed.slot_data}, {"order", json::array()}});
+                }
+                std::filesystem::create_directories(g_dir / "spoilers", ec);
+                std::ofstream(g_dir / "spoilers" / (seed.key + ".txt"), std::ios::binary) << seed.spoiler;
+                g_config.mode = Mode::Randomizer;
+                g_config.rando_key = seed.key;
+                g_config.rando_seed = text;
+                g_config.rando = o;
+                log("test: made randomizer seed " + seed.key);
+            } else {
+                log("test: no seed: " + why);
+            }
+        }
+        g_run_mode = g_config.mode;
+        g_run_key = g_run_mode == Mode::Archipelago   ? g_config.save_key
+                    : g_run_mode == Mode::Randomizer ? g_config.rando_key
+                                                     : std::string();
         load_seed_locked();
-        if (g_run_active) {
+        if (g_run_mode == Mode::Archipelago) {
             log("Archipelago mode" + (g_run_key.empty() ? std::string(" (no seed yet)") : ", seed save " + g_run_key));
+        } else if (g_run_mode == Mode::Randomizer) {
+            log("randomizer mode" + (g_run_key.empty() ? std::string(" (no seed yet)") : ", seed save " + g_run_key));
         }
     }
     const Config c = config();
-    if (c.enabled && !c.server.empty() && !c.slot.empty()) {
+    if (c.mode == Mode::Archipelago && !c.server.empty() && !c.slot.empty()) {
         connect(c.server, c.slot, c.password, c.death_link);
     }
 }
@@ -213,7 +277,12 @@ void set_config(const Config& c) {
 
 bool active() {
     std::lock_guard lock{g_mutex};
-    return g_run_active;
+    return g_run_mode != Mode::Normal;
+}
+
+Mode run_mode() {
+    std::lock_guard lock{g_mutex};
+    return g_run_mode;
 }
 
 std::string active_save_key() {
@@ -230,11 +299,17 @@ std::string connected_save_key() {
 bool restart_needed(std::string& why) {
     const std::string connected_key = connected_save_key();
     std::lock_guard lock{g_mutex};
-    if (g_config.enabled != g_run_active) {
-        why = g_config.enabled ? "Restart to start Archipelago mode." : "Restart to go back to the normal game.";
+    if (g_config.mode != g_run_mode) {
+        why = g_config.mode == Mode::Archipelago  ? "Restart to start Archipelago mode."
+              : g_config.mode == Mode::Randomizer ? "Restart to start the randomizer."
+                                                  : "Restart to go back to the normal game.";
         return true;
     }
-    if (g_run_active && !connected_key.empty() && connected_key != g_run_key) {
+    if (g_run_mode == Mode::Randomizer && g_config.rando_key != g_run_key) {
+        why = "Restart to play the new seed.";
+        return true;
+    }
+    if (g_run_mode == Mode::Archipelago && !connected_key.empty() && connected_key != g_run_key) {
         why = g_run_key.empty() ? "Restart to load this seed's save." : "This room is a different seed: restart to load its save.";
         return true;
     }
@@ -252,12 +327,27 @@ SeedData seed_data() {
             d.item_players.push_back(it.player);
         }
         if (!d.slot_data.is_object() || d.slot_data.empty()) d.valid = false;
-        if (d.valid) return d;
+        if (d.valid) {
+            std::lock_guard lock{g_mutex};
+            if (g_seed.slot_data.is_object() && g_seed.slot_data.contains("halberd_consumables")) {
+                d.slot_data["halberd_consumables"] = g_seed.slot_data["halberd_consumables"];
+            }
+            return d;
+        }
     }
     std::lock_guard lock{g_mutex};
     if (g_run_key.empty() || !g_seed.slot_data.is_object() || g_seed.slot_data.empty()) return d;
     d.valid = true;
     d.slot_data = g_seed.slot_data;
+    if (g_run_mode == Mode::Randomizer) {
+        for (int64_t loc : g_seed.order) {
+            auto it = g_seed.placements.find(loc);
+            if (it == g_seed.placements.end()) continue;
+            d.items.push_back(it->second);
+            d.item_players.push_back(1);
+        }
+        return d;
+    }
     d.items = g_seed.items;
     d.item_players = g_seed.item_players;
     return d;
@@ -275,12 +365,24 @@ bool location_done(int64_t location) {
 }
 
 void mark_location(int64_t location) {
-    std::lock_guard lock{g_mutex};
-    if (g_run_key.empty()) return;
-    if (g_seed.done.insert(location).second) {
-        g_seed.pending.insert(location);
+    int64_t found = -1;
+    {
+        std::lock_guard lock{g_mutex};
+        if (g_run_key.empty()) return;
+        if (!g_seed.done.insert(location).second) return;
         g_seed.dirty = true;
         log("check " + std::to_string(location));
+        if (g_run_mode == Mode::Randomizer) {
+            g_seed.order.push_back(location);
+            auto it = g_seed.placements.find(location);
+            if (it != g_seed.placements.end()) found = it->second;
+        } else {
+            g_seed.pending.insert(location);
+        }
+    }
+    if (found >= 0) {
+        add_local_message({{"Found ", 0}, {local_item_name(found), 0xEE00EE}, {" (" + local_location_name(location) + ")", 0}},
+                          true);
     }
 }
 
@@ -291,6 +393,7 @@ void mark_goal() {
         g_seed.dirty = true;
         g_goal_sent_session = 0;
         log("goal reached");
+        if (g_run_mode == Mode::Randomizer) add_local_message({{"Zero-Two is beaten: the seed is complete!", 0x00FF7F}}, true);
     }
 }
 
@@ -360,6 +463,20 @@ void state_frame() {
                 }
             }
             for (int64_t l : checked) g_seed.done.insert(l);
+            // Which consumables are checks: the room has their locations
+            // (the slot data doesn't say).
+            if (g_seed.slot_data.is_object()) {
+                int kinds = 0;
+                std::set<int64_t> all = missing_locations();
+                all.insert(checked.begin(), checked.end());
+                for (int64_t l : all) {
+                    const int k = consumable_kind(l);
+                    if (k == 3) kinds |= 1;
+                    if (k == 4) kinds |= 2;
+                    if (k == 5) kinds |= 4;
+                }
+                g_seed.slot_data["halberd_consumables"] = kinds;
+            }
             g_seed.dirty = true;
         }
     }
@@ -375,7 +492,7 @@ void select_save_file() {
     std::string key;
     {
         std::lock_guard lock{g_mutex};
-        if (!g_run_active) return;
+        if (g_run_mode == Mode::Normal) return;
         key = g_run_key.empty() ? std::string("no-seed-yet") : g_run_key;
     }
     ultramodern::change_save_file(u8"archipelago", std::u8string(key.begin(), key.end()));

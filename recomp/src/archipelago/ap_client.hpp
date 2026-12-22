@@ -95,6 +95,9 @@ void storage_replace(const std::string& key, const nlohmann::json& value);
 // The server's text, oldest first; `since` is a count from an earlier call.
 std::vector<Message> messages(size_t since, size_t& total);
 void say(const std::string& text);  // chat / server commands (!hint ...)
+// A message of HALBERD's own in the log (and, about_me, over the game): the
+// randomizer's "found" lines.
+void add_local_message(const std::vector<MessagePart>& parts, bool about_me);
 
 // Names from the data package (fallbacks when unknown).
 std::string player_name(int slot);

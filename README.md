@@ -6,36 +6,122 @@
   <img src="assets/halberd-logo.png" alt="HALBERD" width="560">
 </p>
 
+<h1 align="center">HALBERD-Archipelago</h1>
+
 <p align="center">
-  Kirby 64: The Crystal Shards for Windows, Linux and macOS, recompiled from your own ROM.
+  Kirby 64: The Crystal Shards on PC, recompiled from your own ROM,<br>
+  with <a href="https://archipelago.gg">Archipelago</a> multiworld support and an offline randomizer built in.
 </p>
 
 <p align="center">
-  <a href="https://github.com/JR3DFUL/HALBERD/actions/workflows/release.yml"><img alt="Release build" src="https://github.com/JR3DFUL/HALBERD/actions/workflows/release.yml/badge.svg"></a>
-  <a href="https://github.com/JR3DFUL/HALBERD/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/JR3DFUL/HALBERD?include_prereleases&label=release"></a>
+  <a href="https://github.com/Soulphraser/HALBERD-Archipelago/releases"><img alt="Releases" src="https://img.shields.io/github/v/release/Soulphraser/HALBERD-Archipelago?include_prereleases&label=pre-release"></a>
   <a href="COPYING"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
-  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS-ff8fba">
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-ff8fba">
 </p>
+
+> [!NOTE]
+> **This is the Archipelago edition of HALBERD.** It adds Archipelago and a randomizer on top of
+> HALBERD. **If you just want to play Kirby 64 normally, use the original HALBERD by JR3DFUL:
+> <https://github.com/JR3DFUL/HALBERD>.** This fork follows its releases (it's on HALBERD 0.3.1
+> now) and can still play the normal game, but the original is where HALBERD itself is made.
+> Please report problems with the normal game there, and Archipelago or randomizer problems here.
 
 > [!IMPORTANT]
-> HALBERD does not include the game. You need a legal dump of **Kirby 64: The Crystal Shards
-> (USA)** from a cartridge you own. HALBERD is an unofficial fan project and is not affiliated with
-> or endorsed by Nintendo or HAL Laboratory. Kirby is a trademark of Nintendo and HAL Laboratory.
+> The game isn't included. You need a legal dump of **Kirby 64: The Crystal Shards (USA)** from a
+> cartridge you own. This is an unofficial fan project, not affiliated with or endorsed by
+> Nintendo or HAL Laboratory. Kirby is a trademark of Nintendo and HAL Laboratory.
 
 ## Download
 
-<a href="https://recomplauncher.com"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></a>
+Get the newest build from the [Releases page](https://github.com/Soulphraser/HALBERD-Archipelago/releases).
+Every build is published there as a **pre-release**:
 
-Or download it from the [Releases page](https://github.com/JR3DFUL/HALBERD/releases/latest).
+- **Windows:** `HALBERD-Archipelago-…-Windows-x64.zip`. Unzip it anywhere and run `halberd-recomp.exe`.
+- **Linux:** the `.AppImage` (make it executable and run it), or the `.tar.xz`.
 
-## Getting started
-
-Start HALBERD and select your ROM. Only the USA version is supported, as a `.z64`, `.v64` or `.n64`
-file, or a `.zip` containing one. Other versions are rejected.
+The first time it starts, pick your Kirby 64 ROM: the USA version, as a `.z64`, `.v64` or `.n64`
+file, or a `.zip` with one inside. Other versions are rejected.
 
 | Version | Game code | Size (.z64)      | CRC32 (.z64) | SHA-1                                      |
 | ------- | --------- | ---------------- | ------------ | ------------------------------------------ |
 | USA     | `NK4E`    | 33,554,432 bytes | `20a1c120`   | `6cea2d46b929a3bb347b060a77fccc83526fb855` |
+
+Press **Esc** (or Back on a controller) at any time to open the menu. Archipelago is the
+**AP** tab.
+
+## Playing on Archipelago (step by step)
+
+[Archipelago](https://archipelago.gg) is a multiworld randomizer: your items are spread across
+everyone's games, and theirs across yours. HALBERD-Archipelago connects to a room by itself:
+you don't need BizHawk, an emulator or a separate client.
+
+Kirby 64 support comes from **Silvris's Kirby 64 APWorld**. HALBERD-Archipelago plays the same
+seeds it generates.
+
+### 1. Make your YAML (your options file)
+
+1. Start HALBERD-Archipelago and press **Esc**, then go to the **YAML** tab.
+2. Type your **Player name**. This is your slot name in the room, so it must be different from
+   everyone else's (max 16 characters).
+3. Choose your options: goal, how many Crystal Shards, stage shuffle, boss shuffle, consumables,
+   Kirby's color, DeathLink and so on.
+4. Press **Save YAML**, then **Open folder** to find the file (`<your name>.yaml`).
+
+### 2. Generate the game (whoever hosts does this)
+
+The Kirby 64 world isn't part of the main Archipelago download yet, so the seed has to be
+generated with the APWorld installed:
+
+1. Install [Archipelago](https://github.com/ArchipelagoMW/Archipelago/releases) (0.6.7 or newer).
+2. Get the Kirby 64 APWorld (`k64.apworld`) from [Silvris's releases](https://github.com/Silvris/Archipelago/releases)
+   (Kirby 64 v0.4.0 or newer) and double-click it, or put it in Archipelago's `custom_worlds` folder.
+3. Put everyone's YAML files in Archipelago's `Players` folder.
+4. Open the **Archipelago Launcher** and click **Generate**. A `.zip` appears in the `output` folder.
+5. Host it: upload that `.zip` at <https://archipelago.gg/uploads> and click **Create New Room**,
+   or run it yourself with the Launcher's **Host**. You get an address like `archipelago.gg:38281`.
+
+### 3. Connect and play
+
+1. In HALBERD-Archipelago press **Esc** and open the **AP** tab.
+2. Under **Mode**, pick **Archipelago**.
+3. Fill in **Server** (for example `archipelago.gg:38281`), **Slot name** (the Player name from your
+   YAML) and **Password** if the room has one. Tick **DeathLink** if you want it.
+4. Press **Connect**. The status turns green when you're in.
+5. The first time you join a new seed, HALBERD restarts once by itself (or shows **Restart now**)
+   to open that seed's own save file. Then pick a file and play.
+
+Next time, HALBERD remembers the room and connects when it starts. If the connection drops, keep
+playing: your checks are saved and sent when you're back online. The AP tab also shows the room's
+messages, a chat box (`!hint` works there), and how far your seed has got.
+
+### How it plays
+
+- **Items you receive:** copy abilities (you can only keep an ability once you have it), Power
+  Combos (if split), the friends Waddle Dee, Adeleine and King Dedede (they only help once you
+  have them), Crystal Shards, and filler (1-Ups, Maxim Tomatoes, food, Invincibility Candy, stars).
+- **Checks:** clearing a stage, each Crystal Shard, each boss, and (if turned on) 1-Ups, food and
+  stars you touch or swallow.
+- **Unlocks:** a planet opens after the boss before it is beaten; a boss opens once you have
+  enough Crystal Shards. Dark Star needs all three friends and enough shards.
+- **Goal:** beat Zero-Two in Dark Star.
+
+## Randomizer (offline, no server)
+
+Want to play a randomized Kirby 64 by yourself without setting up Archipelago? Use the
+randomizer. It uses the same logic as the APWorld, so every seed can be beaten.
+
+1. Press **Esc**, open the **AP** tab and pick **Randomizer** under **Mode**.
+2. Type anything as the **Seed**, or press **Random**. The same seed text with the same options
+   always makes the same game, so you can race a friend.
+3. Pick your options.
+4. Press **Make this seed and play it**, then restart when it asks (**Restart now**).
+5. Items you find pop up on screen and in the AP tab.
+
+**Spoiler log:** every seed's spoiler log is saved when you make it. It lists the stage layout,
+boss requirements, a playthrough, and where every item is. **Save spoiler log** writes it again and
+**Open spoiler folder** shows you where it is.
+
+Pick **Normal** under Mode to go back to the regular game and your regular saves.
 
 ## Controls
 
@@ -54,6 +140,7 @@ file, or a `.zip` containing one. Other versions are rejected.
 | Quit          | Ctrl+Q           |                  |
 
 All N64 buttons can be remapped in Esc > Controls. Up to four controllers are supported.
+The menu's tabs: **AP** (Archipelago and randomizer), **YAML**, Display, Mods, Cheats, Controls, General.
 
 ## Features
 
@@ -102,7 +189,10 @@ only partly tested.
 
 ## Saves
 
-Saves, `settings.toml` and `halberd.log` are stored in the data folder:
+Saves, `settings.toml` and `halberd.log` are stored in the data folder. Archipelago and randomizer
+files go in its `archipelago` folder (YAMLs in `archipelago/yamls`, spoiler logs in
+`archipelago/spoilers`), and each seed gets its own save in `saves/archipelago`, so your normal
+saves are never touched.
 
 | System         | Data folder                                    |
 | -------------- | ---------------------------------------------- |
@@ -114,13 +204,6 @@ Saves, `settings.toml` and `halberd.log` are stored in the data folder:
 For portable mode, turn on Esc > General > Portable Mode, or create an empty file named `portable.txt` next to the program (the `.exe`, the
 AppImage or `HALBERD.app`). HALBERD then keeps everything in a `halberd-data` folder beside it.
 
-## Compatibility
-
-Tested on Linux with the USA dump: all stages, bosses, cutscenes and minigames, and both endings,
-run without crashes ([`recomp/COVERAGE.md`](recomp/COVERAGE.md)). Windows and macOS builds are
-tested in CI, and the game has been played on Windows with an RTX 3080. Reports from other hardware
-are welcome. Known gaps are listed in [`recomp/README.md`](recomp/README.md).
-
 ## Building from source
 
 No game files are needed to build. On Debian or Ubuntu:
@@ -128,7 +211,7 @@ No game files are needed to build. On Debian or Ubuntu:
 ```sh
 sudo apt install cmake ninja-build clang lld python3 git \
      libsdl2-dev libvulkan-dev libgtk-3-dev libx11-dev libxrandr-dev
-git clone https://github.com/JR3DFUL/HALBERD && cd HALBERD
+git clone https://github.com/Soulphraser/HALBERD-Archipelago && cd HALBERD-Archipelago
 recomp/build.sh
 recomp/build/halberd-recomp /path/to/your/kirby64.z64
 ```
@@ -137,17 +220,34 @@ Windows and macOS instructions are in [`recomp/README.md`](recomp/README.md) und
 platforms". Or run `Play HALBERD.bat` (Windows), `Play HALBERD.command` (macOS) or
 `play-halberd.sh` (Linux), which install the build tools (after asking), build and start HALBERD.
 
-## Contributing
+## Reporting problems
 
-This project exists to preserve Kirby 64 and open it up for the larger Kirby fanbase to enjoy and
-build on. Bug reports and pull requests are welcome. Do not add ROMs, saves, extracted assets or
-anything generated from the ROM.
+Archipelago or randomizer problems: open an issue
+[here](https://github.com/Soulphraser/HALBERD-Archipelago/issues). Problems with the normal game:
+check them on the [original HALBERD](https://github.com/JR3DFUL/HALBERD) first. Don't attach ROMs,
+saves or anything made from the ROM.
 
-Claude (ew) was used as a tool to bring the project to where it is today, but contributions from
-people passionate about this game are always welcome, and will always be valued over those from AI.
+## Credits
 
-Report HALBERD issues here, not to N64Recomp, N64ModernRuntime, RT64 or Zelda64Recomp. HALBERD is not
-affiliated with those projects or with any other Kirby 64 recompilation/decompilation efforts.
+- **[JR3DFUL](https://github.com/JR3DFUL)**: [HALBERD](https://github.com/JR3DFUL/HALBERD), the
+  Kirby 64 PC port this is built on, and the Kirby 64 decompilation it uses.
+- **[Silvris](https://github.com/Silvris)**: the
+  [Kirby 64 APWorld](https://github.com/Silvris/Archipelago). Everything Archipelago here comes from
+  that work: the items, locations, logic, slot data, the base patch's rules (friends, consumables,
+  DeathLink, unlocks) and Kirby's color palettes. The offline randomizer runs the APWorld's own
+  item pool and logic. Huge thanks!
+- **The [Archipelago](https://archipelago.gg) team and community**: the multiworld system, server
+  and network protocol.
+- **[N64Recomp](https://github.com/N64Recomp/N64Recomp)** and
+  **[N64ModernRuntime](https://github.com/N64Recomp/N64ModernRuntime)** (Wiseguy and contributors),
+  and **[RT64](https://github.com/rt64/rt64)** (Dario and contributors): the recompiler, runtime and
+  renderer under HALBERD.
+- **The Kirby 64 decompilation contributors**: the game's code and symbols that HALBERD relies on.
+- Libraries: [IXWebSocket](https://github.com/machinezone/IXWebSocket),
+  [Mbed TLS](https://github.com/Mbed-TLS/mbedtls), [zlib](https://github.com/madler/zlib),
+  [nlohmann/json](https://github.com/nlohmann/json), [Dear ImGui](https://github.com/ocornut/imgui)
+  and the others listed in the downloads' `licenses/` folder.
+- Archipelago edition: [Soulphraser](https://github.com/Soulphraser), with Claude (AI) used as a tool.
 
 ## License
 
