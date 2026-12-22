@@ -25,6 +25,7 @@
 #include "halberd.hpp"
 #include "settings.hpp"
 #include "shader_filters.hpp"
+#include "archipelago/archipelago.hpp"
 
 namespace {
 
@@ -42,13 +43,17 @@ std::string g_device_name = "?";
 // Input for ImGui, queued on the main thread and handed over on the present
 // thread at the start of each menu frame (ImGui is not thread safe).
 struct InputEvent {
-    enum class Kind { Key, AnalogKey, MousePos, MouseButton, Wheel } kind;
+    enum class Kind { Key, AnalogKey, MousePos, MouseButton, Wheel, Text } kind;
     ImGuiKey key = ImGuiKey_None;
     bool down = false;
     float x = 0.0f;
     float y = 0.0f;
     int button = 0;
+    std::string text;  // Kind::Text: typed or pasted (UTF-8)
 };
+// A text field has the focus (present thread -> main thread): keys type
+// instead of choosing, going back and switching pages.
+std::atomic<bool> g_text_input{false};
 std::mutex g_input_mutex;
 std::vector<InputEvent> g_input;
 
@@ -81,7 +86,11 @@ ImGuiKey key_for(SDL_Scancode sc) {
         case SDL_SCANCODE_LALT: return ImGuiKey_LeftAlt;
         case SDL_SCANCODE_RALT: return ImGuiKey_RightAlt;
         case SDL_SCANCODE_ESCAPE: return ImGuiKey_Escape;  // reaches ImGui only to close a drop-down list
+        case SDL_SCANCODE_DELETE: return ImGuiKey_Delete;
         default: break;
+    }
+    if (g_text_input.load()) {
+        return ImGuiKey_None;  // a letter: it arrives as text
     }
     // The game's keys mean the same in the menu: A's chooses, B's goes back,
     // L's and R's switch pages (X, C, A and S unless rebound).
@@ -1290,7 +1299,7 @@ struct FrameState {
 };
 FrameState g_frame;
 
-constexpr int kTabCount = 5;
+constexpr int kTabCount = 7;
 
 void save_if_changed() {
     std::string why;
@@ -1373,9 +1382,31 @@ bool halberd::menu_handle_event(const SDL_Event& event) {
         g_window_h.store(std::max(wh, 1));
     }
     switch (event.type) {
+        case SDL_TEXTINPUT:
+            if (g_text_input.load()) {
+                InputEvent e{InputEvent::Kind::Text};
+                e.text = event.text.text;
+                queue_input(e);
+            }
+            break;
         case SDL_KEYDOWN:
         case SDL_KEYUP: {
             const SDL_Scancode sc = event.key.keysym.scancode;
+            // Ctrl+V in a text field: the clipboard, typed in (read here, on
+            // the main thread, as SDL wants).
+            if (event.type == SDL_KEYDOWN && sc == SDL_SCANCODE_V && (event.key.keysym.mod & KMOD_CTRL) &&
+                g_text_input.load()) {
+                if (char* clip = SDL_GetClipboardText()) {
+                    InputEvent e{InputEvent::Kind::Text};
+                    e.text = clip;
+                    SDL_free(clip);
+                    for (char& c : e.text) {
+                        if (c == '\n' || c == '\r' || c == '\t') c = ' ';
+                    }
+                    queue_input(e);
+                }
+                break;
+            }
             const bool up_as_down = event.type == SDL_KEYUP && g_key_down_as[sc] != ImGuiKey_None;
             const ImGuiKey k = up_as_down ? g_key_down_as[sc] : key_for(sc);
             g_key_down_as[sc] = event.type == SDL_KEYDOWN ? k : ImGuiKey_None;
@@ -1478,7 +1509,9 @@ ImDrawData* halberd::menu_build_frame(int width, int height) {
         save_if_changed();
     }
     const bool show_fps = settings().show_fps;
-    if (!open && !show_fps) {
+    const bool ap_notes = halberd::ap::notifications_visible();  // Archipelago's "got an item" lines
+    if (!open && !show_fps && !ap_notes) {
+        g_text_input.store(false);
         return nullptr;
     }
     ImGuiIO& io = ImGui::GetIO();
@@ -1511,6 +1544,7 @@ ImDrawData* halberd::menu_build_frame(int width, int height) {
                     io.AddMouseButtonEvent(e.button, e.down);
                     break;
                 case InputEvent::Kind::Wheel: io.AddMouseWheelEvent(e.x, e.y); break;
+                case InputEvent::Kind::Text: io.AddInputCharactersUTF8(e.text.c_str()); break;
             }
         }
         g_input.clear();
@@ -1530,6 +1564,8 @@ ImDrawData* halberd::menu_build_frame(int width, int height) {
         draw_fps(font);
     }
     if (!open) {
+        if (ap_notes) halberd::ap::draw_notifications(font);
+        g_text_input.store(false);
         ImGui::Render();
         return ImGui::GetDrawData();
     }
@@ -1560,13 +1596,16 @@ ImDrawData* halberd::menu_build_frame(int width, int height) {
 
         // L / R switch pages: the shoulder buttons, or the A / S keys (the
         // game's L / R). Page Up / Down stay ImGui's own scrolling keys.
-        if (ImGui::IsKeyPressed(ImGuiKey_GamepadL1) || ImGui::IsKeyPressed(ImGuiKey_A)) {
+        // (Not while typing: there A and S are letters.)
+        const bool typing = io.WantTextInput;
+        if (ImGui::IsKeyPressed(ImGuiKey_GamepadL1) || (!typing && ImGui::IsKeyPressed(ImGuiKey_A))) {
             g_frame.requested_tab = (g_frame.tab + kTabCount - 1) % kTabCount;
         }
-        if (ImGui::IsKeyPressed(ImGuiKey_GamepadR1) || ImGui::IsKeyPressed(ImGuiKey_S)) {
+        if (ImGui::IsKeyPressed(ImGuiKey_GamepadR1) || (!typing && ImGui::IsKeyPressed(ImGuiKey_S))) {
             g_frame.requested_tab = (g_frame.tab + 1) % kTabCount;
         }
-        static const char* const kTabs[kTabCount] = {"Graphics", "Enhancements", "Audio", "Controls", "General"};
+        static const char* const kTabs[kTabCount] = {"Archipelago", "YAML", "Graphics", "Enhancements",
+                                                     "Audio",       "Controls", "General"};
         halberd::Settings& s = settings_for_menu();
         take_caught(s);
         const float footer = font * 2.6f;
@@ -1581,10 +1620,12 @@ ImDrawData* halberd::menu_build_frame(int width, int height) {
                     g_frame.tab = i;
                     ImGui::BeginChild("##page", ImVec2(0, -footer), ImGuiChildFlags_NavFlattened);
                     switch (i) {
-                        case 0: page_graphics(s); break;
-                        case 1: page_enhancements(s); break;
-                        case 2: page_audio(s); break;
-                        case 3: page_controls(s); break;
+                        case 0: halberd::ap::menu_page(); break;
+                        case 1: halberd::ap::yaml_page(); break;
+                        case 2: page_graphics(s); break;
+                        case 3: page_enhancements(s); break;
+                        case 4: page_audio(s); break;
+                        case 5: page_controls(s); break;
                         default: page_general(); break;
                     }
                     ImGui::EndChild();
@@ -1652,5 +1693,6 @@ ImDrawData* halberd::menu_build_frame(int width, int height) {
     }
     ImGui::End();
     ImGui::Render();
+    g_text_input.store(ImGui::GetIO().WantTextInput);
     return ImGui::GetDrawData();
 }

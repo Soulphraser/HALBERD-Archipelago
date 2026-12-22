@@ -23,9 +23,8 @@
 #include <vector>
 
 #include "json/json.hpp"  // nlohmann/json (RT64's contrib)
+#include "recomp.h"        // recomp_context, recomp_func_t
 
-struct recomp_context;
-typedef void(recomp_func_t)(uint8_t* rdram, recomp_context* ctx);
 
 namespace halberd::ap {
 
@@ -116,9 +115,8 @@ Progress progress();
 // The menu's Archipelago page (present thread, inside the menu window).
 void menu_page();
 // Recent messages drawn over the game while the menu is closed.
+bool notifications_visible();
 void draw_notifications(float font_size);
-// A text field is focused: keys are text, not menu navigation.
-bool menu_wants_text();
 
 // ------------------------------------------------------------ ap_yaml.cpp
 
