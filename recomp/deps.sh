@@ -29,6 +29,10 @@ PINS=(
   "N64ModernRuntime https://github.com/N64Recomp/N64ModernRuntime e4342ae030a9d94aa97a81aafd3368ed7daa74df"
   "rt64 https://github.com/rt64/rt64 d9817c68ffd7328cd0af383af124971489366e18"
   "RecompAchievements https://github.com/elripalda/RecompAchievements 3b95f14d195a56e24cc12608d52b408398bd561a"
+  # Archipelago support (src/archipelago/): the WebSocket client, and TLS for wss:// servers.
+  "IXWebSocket https://github.com/machinezone/IXWebSocket 2efe037c9cc96fd536774f17bdb5215161ee5087"
+  "mbedtls https://github.com/Mbed-TLS/mbedtls 82e69999f91126589a28b70dd75b69fbcabe2711"
+  "zlib https://github.com/madler/zlib 51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf"
 )
 
 # Git for Windows: some files in rt64's submodules (spirv-cross test

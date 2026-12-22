@@ -60,6 +60,7 @@ extern char** environ;
 #include "librecomp/rsp.hpp"
 
 #include "halberd.hpp"
+#include "archipelago/archipelago.hpp"
 #include "menu.hpp"
 #include "settings.hpp"
 #include "shader_filters.hpp"
@@ -1361,6 +1362,7 @@ int main(int argc, char** argv) {
     halberd::load_settings(opt.settings_path);
     halberd::cheats_load();
     halberd::mods_prepare();
+    halberd::ap::state_init(opt.data_dir);  // Archipelago / randomizer mode: settings and connection
     halberd::filters::load();          // (shader_filters.cpp)
     halberd::texture_upscale_init();   // (texture_upscale.cpp)
     const halberd::Settings& settings = halberd::settings();

@@ -32,6 +32,7 @@
 #include "halberd.hpp"
 #include "settings.hpp"
 #include "shader_filters.hpp"
+#include "archipelago/archipelago.hpp"
 
 namespace {
 
@@ -62,7 +63,7 @@ struct InputEvent {
     float x = 0.0f;
     float y = 0.0f;
     int button = 0;
-    char text[SDL_TEXTINPUTEVENT_TEXT_SIZE] = "";
+    std::string text;  // Kind::Text: typed or pasted (UTF-8)
 };
 std::mutex g_input_mutex;
 std::vector<InputEvent> g_input;
@@ -96,6 +97,7 @@ ImGuiKey key_for(SDL_Scancode sc) {
         case SDL_SCANCODE_LALT: return ImGuiKey_LeftAlt;
         case SDL_SCANCODE_RALT: return ImGuiKey_RightAlt;
         case SDL_SCANCODE_ESCAPE: return ImGuiKey_Escape;  // reaches ImGui only to close a drop-down list
+        case SDL_SCANCODE_DELETE: return ImGuiKey_Delete;
         default: break;
     }
     if (g_typing.load()) {  // the letters are text's
@@ -1567,7 +1569,7 @@ struct FrameState {
 };
 FrameState g_frame;
 
-constexpr int kTabCount = 5;
+constexpr int kTabCount = 7;
 
 void save_if_changed() {
     std::string why;
@@ -1686,9 +1688,19 @@ bool halberd::menu_handle_event(const SDL_Event& event) {
         case SDL_KEYDOWN:
         case SDL_KEYUP: {
             const SDL_Scancode sc = event.key.keysym.scancode;
+            // Ctrl+V in a text box: the clipboard, typed in (read here, on the
+            // main thread, as SDL wants).
             if (g_typing.load() && event.type == SDL_KEYDOWN && sc == SDL_SCANCODE_V &&
                 (event.key.keysym.mod & (KMOD_CTRL | KMOD_GUI)) != 0) {
-                g_clipboard_wanted.store(true);
+                if (char* clip = SDL_GetClipboardText()) {
+                    InputEvent e{InputEvent::Kind::Text};
+                    e.text = clip;
+                    SDL_free(clip);
+                    for (char& c : e.text) {
+                        if (c == '\n' || c == '\r' || c == '\t') c = ' ';
+                    }
+                    queue_input(e);
+                }
                 break;
             }
             const bool up_as_down = event.type == SDL_KEYUP && g_key_down_as[sc] != ImGuiKey_None;
@@ -1702,7 +1714,7 @@ bool halberd::menu_handle_event(const SDL_Event& event) {
         case SDL_TEXTINPUT:
             if (g_typing.load()) {
                 InputEvent e{InputEvent::Kind::Text};
-                snprintf(e.text, sizeof(e.text), "%s", event.text.text);
+                e.text = event.text.text;
                 queue_input(e);
             }
             break;
@@ -1817,7 +1829,8 @@ ImDrawData* halberd::menu_build_frame(int width, int height) {
         save_if_changed();
     }
     const bool show_fps = settings().show_fps;
-    if (!open && !show_fps) {
+    const bool ap_notes = halberd::ap::notifications_visible();  // Archipelago's "got an item" lines
+    if (!open && !show_fps && !ap_notes) {
         return nullptr;
     }
     ImGuiIO& io = ImGui::GetIO();
@@ -1850,7 +1863,7 @@ ImDrawData* halberd::menu_build_frame(int width, int height) {
                     io.AddMouseButtonEvent(e.button, e.down);
                     break;
                 case InputEvent::Kind::Wheel: io.AddMouseWheelEvent(e.x, e.y); break;
-                case InputEvent::Kind::Text: io.AddInputCharactersUTF8(e.text); break;
+                case InputEvent::Kind::Text: io.AddInputCharactersUTF8(e.text.c_str()); break;
             }
         }
         g_input.clear();
@@ -1870,6 +1883,7 @@ ImDrawData* halberd::menu_build_frame(int width, int height) {
         draw_fps(font);
     }
     if (!open) {
+        if (ap_notes) halberd::ap::draw_notifications(font);
         ImGui::Render();
         return ImGui::GetDrawData();
     }
@@ -1907,7 +1921,7 @@ ImDrawData* halberd::menu_build_frame(int width, int height) {
         if (ImGui::IsKeyPressed(ImGuiKey_GamepadR1) || (!typing && ImGui::IsKeyPressed(ImGuiKey_S))) {
             g_frame.requested_tab = (g_frame.tab + 1) % kTabCount;
         }
-        static const char* const kTabs[kTabCount] = {"Display", "Mods", "Cheats", "Controls", "General"};
+        static const char* const kTabs[kTabCount] = {"Archipelago", "YAML", "Display", "Mods", "Cheats", "Controls", "General"};
         halberd::Settings& s = settings_for_menu();
         take_caught(s);
         if (static halberd::Settings shown = s; !(shown == s)) {
@@ -1926,10 +1940,12 @@ ImDrawData* halberd::menu_build_frame(int width, int height) {
                     g_frame.tab = i;
                     ImGui::BeginChild("##page", ImVec2(0, -footer), ImGuiChildFlags_NavFlattened);
                     switch (i) {
-                        case 0: page_display(s); break;
-                        case 1: page_mods(); break;
-                        case 2: page_cheats(); break;
-                        case 3: page_controls(s); break;
+                        case 0: halberd::ap::menu_page(); break;
+                        case 1: halberd::ap::yaml_page(); break;
+                        case 2: page_display(s); break;
+                        case 3: page_mods(); break;
+                        case 4: page_cheats(); break;
+                        case 5: page_controls(s); break;
                         default: page_general(s); break;
                     }
                     ImGui::EndChild();
