@@ -759,64 +759,81 @@ constexpr uint32_t kLogoVerts = kScratch + 0x1000;   // its vertices
 constexpr uint32_t kEmptyDL = kScratch + 0x0FF0;     // a list that draws nothing
 constexpr uint32_t kLogoPayload = kScratch + 0x0FC0;  // {1, logo}, {4, 0}: for models whose nodes hold
 constexpr uint32_t kEmptyPayload = kScratch + 0x0FE0; // {4, 0}            payload lists (render type D)
-constexpr int kDiscSegments = 16;
 
-void put_vertex(uint8_t* rdram, uint32_t at, float x, float y, float z, uint32_t rgb) {
+void put_vertex(uint8_t* rdram, uint32_t at, float x, float y, float z, uint32_t rgba) {
     auto s16 = [](float v) { return static_cast<uint32_t>(static_cast<uint16_t>(static_cast<int16_t>(std::lround(v)))); };
     word(rdram, at + 0) = (s16(x) << 16) | s16(y);
     word(rdram, at + 4) = s16(z) << 16;  // flag 0
     word(rdram, at + 8) = 0;             // s, t
-    word(rdram, at + 12) = (rgb << 8) | 0xFF;
+    word(rdram, at + 12) = rgba;         // colour, or the normal (x, y, z) when lit
 }
 
+// Six spheres in a ring (Archipelago's logo in 3D), lit by the game's
+// lights: each vertex carries its normal, and the colour is the sphere's
+// primitive colour times the light.
 void build_logo(uint8_t* rdram) {
-    // Logo colours, top then clockwise (from Archipelago's icon).
-    static const uint32_t kColors[6] = {0xCA6E7C, 0x78C478, 0xCA92C6, 0xDAA07C, 0x7880C2, 0xEEE296};
+    static const uint32_t kColors[6] = {0xF08A96, 0x96E696, 0xE696F0, 0xF5AA82, 0x8C9BEB, 0xF5E68C};  // top, then clockwise
     static const float kAngles[6] = {90.0f, 30.0f, -30.0f, -90.0f, -150.0f, 150.0f};
-    constexpr float kRing = 16.0f, kDisc = 10.5f, kRim = 12.0f, kCenterY = 26.0f;
-    // Draw order: the bottom (orange) disc on top, as in the icon.
-    static const int kOrder[6] = {0, 5, 1, 4, 2, 3};
+    constexpr float kRing = 14.5f, kRadius = 8.0f, kCenterY = 26.0f;
+    constexpr int kSegments = 10;                                  // around
+    static const float kLatitudes[3] = {-50.0f, 0.0f, 50.0f};      // rings between the poles
+    constexpr float kPi = 3.14159265f;
     uint32_t dl = kLogoDL;
     auto cmd = [&](uint32_t w0, uint32_t w1) {
         word(rdram, dl) = w0;
         word(rdram, dl + 4) = w1;
         dl += 8;
     };
-    cmd(0xE7000000, 0);  // pipe sync
-    cmd(0xD7000000, 0);  // texture off
-    cmd(0xFCFFFFFF, 0xFFFE793C);  // combine: shade colour (both cycles)
-    // Render mode: AA, opaque, z-compared but not z-written: the parts lie in
-    // one plane and are drawn in order (rims, then discs), and the world
-    // still hides the logo.
-    cmd(0xE200001C, 0x00552058);
-    // Geometry: z-buffer, shade, smooth; no culling, fog, lighting or texgen.
-    const uint32_t clear = 0x00000600 | 0x00010000 | 0x00020000 | 0x00040000 | 0x00080000;
-    const uint32_t set = 0x00000001 | 0x00000004 | 0x00200000;
+    cmd(0xE7000000, 0);                    // pipe sync
+    cmd(0xD7000000, 0);                    // texture off
+    cmd(0xFC327E64, 0xFFFFF7FB);           // combine: primitive colour x shade (both cycles)
+    cmd(0xE200001C, 0x00552078);           // render mode: AA, z-buffered, opaque
+    // Geometry: z-buffer, shade, smooth, lighting, back faces culled.
+    const uint32_t clear = 0x00000200 | 0x00010000 | 0x00040000 | 0x00080000;  // cull front, fog, texgen
+    const uint32_t set = 0x00000001 | 0x00000004 | 0x00000400 | 0x00020000 | 0x00200000;
     cmd(0xD9000000 | (~clear & 0x00FFFFFF), set);
+    auto normal = [](float nx, float ny, float nz) {
+        auto b = [](float v) { return static_cast<uint32_t>(static_cast<uint8_t>(static_cast<int8_t>(std::lround(v * 127.0f)))); };
+        return (b(nx) << 24) | (b(ny) << 16) | (b(nz) << 8) | 0xFF;
+    };
     uint32_t v = kLogoVerts;
-    for (int layer = 0; layer < 2; layer++) {  // rims behind, then the discs
-        for (int k = 0; k < 6; k++) {
-            const int d = kOrder[k];
-            const float a = kAngles[d] * 3.14159265f / 180.0f;
-            const float cx = kRing * std::cos(a), cy = kCenterY + kRing * std::sin(a);
-            const float r = layer == 0 ? kRim : kDisc;
-            const float z = 0.0f;
-            const uint32_t color = layer == 0 ? 0xFFFFFF : kColors[d];
-            const uint32_t first = v;
-            put_vertex(rdram, v, cx, cy, z, color);
-            v += 16;
-            for (int i = 0; i < kDiscSegments; i++) {
-                const float t = 2.0f * 3.14159265f * i / kDiscSegments;
-                put_vertex(rdram, v, cx + r * std::cos(t), cy + r * std::sin(t), z, color);
+    for (int d = 0; d < 6; d++) {
+        const float a = kAngles[d] * kPi / 180.0f;
+        const float cx = kRing * std::cos(a), cy = kCenterY + kRing * std::sin(a);
+        const uint32_t first = v;
+        // 0: bottom pole, 1..30: three rings of 10, 31: top pole.
+        put_vertex(rdram, v, cx, cy - kRadius, 0.0f, normal(0, -1, 0));
+        v += 16;
+        for (float lat : kLatitudes) {
+            const float la = lat * kPi / 180.0f;
+            for (int i = 0; i < kSegments; i++) {
+                const float lo = 2.0f * kPi * i / kSegments;
+                const float nx = std::cos(la) * std::cos(lo), ny = std::sin(la), nz = std::cos(la) * std::sin(lo);
+                put_vertex(rdram, v, cx + kRadius * nx, cy + kRadius * ny, kRadius * nz, normal(nx, ny, nz));
                 v += 16;
             }
-            const uint32_t n = kDiscSegments + 1;
-            cmd(0x01000000 | (n << 12) | (n << 1), first);  // load the n vertices at 0
-            for (int i = 0; i < kDiscSegments; i += 2) {
-                const uint32_t a1 = 1 + i, b1 = 1 + (i + 1) % kDiscSegments;
-                const uint32_t a2 = 1 + (i + 1) % kDiscSegments, b2 = 1 + (i + 2) % kDiscSegments;
-                cmd(0x06000000 | (0u << 16) | ((a1 * 2) << 8) | (b1 * 2), (0u << 16) | ((a2 * 2) << 8) | (b2 * 2));
+        }
+        put_vertex(rdram, v, cx, cy + kRadius, 0.0f, normal(0, 1, 0));
+        v += 16;
+        const uint32_t c = kColors[d];
+        cmd(0xFA000000, (c << 8) | 0xFF);  // primitive colour
+        cmd(0x01000000 | (32u << 12) | (32u << 1), first);  // load the 32 vertices at 0
+        auto ring = [](int r, int i) { return static_cast<uint32_t>(1 + r * kSegments + ((i % kSegments) + kSegments) % kSegments); };
+        std::vector<std::array<uint32_t, 3>> tris;
+        for (int i = 0; i < kSegments; i++) {
+            // Counter-clockwise seen from outside (the front faces).
+            tris.push_back({0u, ring(0, i), ring(0, i + 1)});                       // bottom cap
+            tris.push_back({31u, ring(2, i + 1), ring(2, i)});                      // top cap
+            for (int r = 0; r < 2; r++) {
+                tris.push_back({ring(r, i), ring(r + 1, i + 1), ring(r, i + 1)});
+                tris.push_back({ring(r, i), ring(r + 1, i), ring(r + 1, i + 1)});
             }
+        }
+        for (size_t t = 0; t < tris.size(); t += 2) {
+            const auto& p = tris[t];
+            const auto& q = tris[t + 1];
+            cmd(0x06000000 | ((p[0] * 2) << 16) | ((p[1] * 2) << 8) | (p[2] * 2),
+                ((q[0] * 2) << 16) | ((q[1] * 2) << 8) | (q[2] * 2));
         }
     }
     cmd(0xE7000000, 0);

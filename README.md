@@ -110,7 +110,7 @@ and which corner it sits in, and (on Archipelago) show everyone's messages, not 
 - **Goal:** beat Zero-Two in Dark Star.
 - **What's there, in the game:** Crystal Shards (and consumables, when they're checks) look like the
   item they hold: a Maxim Tomato, a 1-Up, a cake and so on. Another player's item, or one the game
-  has no object for (copy abilities, Power Combos, friends), shows as a spinning Archipelago logo.
+  has no object for (copy abilities, Power Combos, friends), shows as a spinning 3D Archipelago logo (six coloured spheres in a ring).
   A spot you've already collected looks as usual.
 
 ## Randomizer (offline, no server)
