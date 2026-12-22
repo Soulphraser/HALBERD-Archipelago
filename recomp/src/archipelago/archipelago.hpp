@@ -137,7 +137,7 @@ void select_save_file();
 
 // Hooks (game_code.cpp's tables).
 void game_boot(uint8_t* rdram);                     // first overlay load
-void game_update(uint8_t* rdram);                   // once per game update
+void game_update(uint8_t* rdram, recomp_context* ctx);                   // once per game update
 void around_level_run(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original,
                       void (*inner)(uint8_t*, recomp_context*, recomp_func_t*));  // func_800F6AD4
 void around_inhale_apply(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original);  // func_8011E190
@@ -162,7 +162,7 @@ void hook_cart_waddle_a(uint8_t* rdram, recomp_context* ctx);
 void hook_cart_waddle_b(uint8_t* rdram, recomp_context* ctx);
 // Game functions those hooks call (game_code.cpp binds them).
 void bind_functions(recomp_func_t* play_sound, recomp_func_t* func_800AB490, recomp_func_t* func_80122F94,
-                    recomp_func_t* func_800FCDC0);
+                    recomp_func_t* func_800FCDC0, recomp_func_t* func_800A8BAC);
 // An item object's model (func_80199084_ovl7): a shard or consumable spot
 // that holds another item looks like that item, or like Archipelago's logo
 // when it's another player's.

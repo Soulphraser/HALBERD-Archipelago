@@ -109,8 +109,9 @@ and which corner it sits in, and (on Archipelago) show everyone's messages, not 
   enough Crystal Shards. Dark Star needs all three friends and enough shards.
 - **Goal:** beat Zero-Two in Dark Star.
 - **What's there, in the game:** Crystal Shards (and consumables, when they're checks) look like the
-  item they hold: a Maxim Tomato, a 1-Up, a cake and so on. Another player's item, or one the game
-  has no object for (copy abilities, Power Combos, friends), shows as a spinning 3D Archipelago logo (six coloured spheres in a ring).
+  item they hold: a Maxim Tomato, a 1-Up, a cake and so on. A copy ability shows its HUD icon as a
+  small 3D shape (a Power Combo shows both icons side by side). Another player's item, or a friend,
+  shows as a spinning 3D Archipelago logo (six coloured spheres in a ring).
   A spot you've already collected looks as usual.
 
 ## Randomizer (offline, no server)

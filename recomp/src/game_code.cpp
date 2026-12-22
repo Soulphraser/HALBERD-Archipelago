@@ -232,7 +232,7 @@ struct EntryHook {
 };
 void hook_update(uint8_t* rdram, recomp_context* ctx) {
     halberd::achievements_frame(rdram, ctx);
-    halberd::ap::game_update(rdram);
+    halberd::ap::game_update(rdram, ctx);
     halberd::menu_hold_game();
 }
 constexpr EntryHook kEntryHooks[] = {
@@ -1993,7 +1993,7 @@ bool build(std::vector<uint8_t>&& rom, Built& out) {
                        only_func_at(0x800A8234), only_func_at(0x800A22D4), only_func_at(0x800A7678),
                        only_func_at(0x8000B6BC));
     halberd::ap::bind_functions(only_func_at(0x800A7678), only_func_at(0x800AB490), only_func_at(0x80122F94),
-                                only_func_at(0x800FCDC0));
+                                only_func_at(0x800FCDC0), only_func_at(0x800A8BAC));
     halberd::coop_bind_friendly_fire(only_func_at(0x8010FC30), only_func_at(0x801105E8));
     halberd::coop_gulp_bind(only_func_at(0x801BBFE4), only_func_at(0x800B1EC8));  // the dump star, assign_new_process_entry
     halberd::coop_gulp_anim_bind(only_func_at(0x800A9F98), only_func_at(0x8000E324));  // func_800A9F98, animUpdateModelTreeAnimation
