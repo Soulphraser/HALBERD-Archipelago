@@ -10,12 +10,11 @@
   recomp/tools/release.py files TAG ARTIFACTS OUT
       ARTIFACTS holds the CI artifacts as actions/download-artifact puts
       them (one folder per artifact): HALBERD-Windows-x64/ (the unpacked
-      folder), HALBERD-Linux-x64/ (.tar.xz and .AppImage) and
-      HALBERD-macOS-arm64/ (.zip). Writes into OUT the four release files
+      folder), and HALBERD-Linux-x64/ (.tar.xz and
+      .AppImage). Writes into OUT the three release files
           HALBERD-TAG-Windows-x64.zip       (the folder zipped, files at the top)
           HALBERD-TAG-Linux-x64.tar.xz
           HALBERD-TAG-Linux-x64.AppImage
-          HALBERD-TAG-macOS-arm64.zip
       and checks each: recomplauncher.json at its top (the AppImage's
       root), byte-identical to recomp/dist/recomplauncher.json, and no ROM
       (.z64, .v64, .n64) inside. The AppImage is listed with unsquashfs
@@ -113,8 +112,7 @@ def files(tag, artifacts, out):
     made.append(target)
 
     for folder, fname in (("HALBERD-Linux-x64", "HALBERD-%s-Linux-x64.tar.xz"),
-                          ("HALBERD-Linux-x64", "HALBERD-%s-Linux-x64.AppImage"),
-                          ("HALBERD-macOS-arm64", "HALBERD-%s-macOS-arm64.zip")):
+                          ("HALBERD-Linux-x64", "HALBERD-%s-Linux-x64.AppImage")):
         src = artifacts / folder / (fname % tag)
         if not src.is_file():
             have = sorted(p.name for p in (artifacts / folder).glob("*")) if (artifacts / folder).is_dir() else []

@@ -1,0 +1,98 @@
+# HALBERD-Archipelago: every successful "recomp host build" of main becomes a
+# GitHub pre-release with the Windows and Linux downloads, so a new build is
+# on the Releases page without making a version tag. The tag is
+# build-<run number> on the commit that was built; only the newest 10 of
+# these pre-releases are kept.
+#
+# The ROM is never part of a build (HALBERD recompiles the game from the ROM
+# the player chooses when it starts).
+
+name: pre-release
+
+on:
+  workflow_run:
+    workflows: ["recomp host build"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: prerelease
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish the pre-release
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: HALBERD-*
+          path: artifacts
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Make the release files
+        run: |
+          set -euo pipefail
+          find artifacts -maxdepth 2 | sort
+          mkdir -p release
+          ver=$(sed -n 's/.*kVersion = "\(.*\)";.*/\1/p' recomp/src/halberd.hpp)
+          name="HALBERD-Archipelago-$ver-build$RUN"
+          win=artifacts/HALBERD-Windows-x64
+          test -f "$win/halberd-recomp.exe"
+          (cd "$win" && zip -qr9 "$GITHUB_WORKSPACE/release/$name-Windows-x64.zip" .)
+          for f in artifacts/HALBERD-Linux-x64/*.tar.xz; do
+            cp "$f" "release/$name-Linux-x64.tar.xz"
+          done
+          for f in artifacts/HALBERD-Linux-x64/*.AppImage; do
+            cp "$f" "release/$name-Linux-x64.AppImage"
+            chmod +x "release/$name-Linux-x64.AppImage"
+          done
+          # No ROM in any download.
+          for f in release/*.zip; do
+            if unzip -l "$f" | grep -iE '\.(z64|n64|v64)$'; then echo "a ROM is in $f"; exit 1; fi
+          done
+          for f in release/*.tar.xz; do
+            if tar -tJf "$f" | grep -iE '\.(z64|n64|v64)$'; then echo "a ROM is in $f"; exit 1; fi
+          done
+          ls -la release
+          echo "VER=$ver" >> "$GITHUB_ENV"
+        env:
+          RUN: ${{ github.event.workflow_run.run_number }}
+
+      - name: Create the pre-release
+        run: |
+          set -euo pipefail
+          tag="build-$RUN"
+          msg=$(git log -1 --format=%s "$SHA")
+          {
+            echo "Automatic pre-release of main (HALBERD $VER base), commit ${SHA:0:7}:"
+            echo
+            echo "> $msg"
+            echo
+            echo "Windows: download the Windows-x64 zip, unzip it, run halberd-recomp.exe and pick your own Kirby 64 (USA) ROM."
+            echo "Linux: the AppImage or the tar.xz."
+          } > notes.md
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" release/* --prerelease --target "$SHA" \
+            --title "HALBERD-Archipelago build $RUN (pre-release)" --notes-file notes.md
+          # Keep the newest 10 automatic pre-releases.
+          gh release list --limit 100 --json tagName,isPrerelease,createdAt \
+            --jq '[.[] | select(.isPrerelease and (.tagName | startswith("build-")))] | sort_by(.createdAt) | reverse | .[10:] | .[].tagName' |
+            while read -r old; do gh release delete "$old" --yes --cleanup-tag || true; done
+        env:
+          RUN: ${{ github.event.workflow_run.run_number }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

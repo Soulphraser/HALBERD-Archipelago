@@ -7,8 +7,8 @@
 # 1. check: the tag is "v" + kVersion (recomp/src/halberd.hpp) and its notes
 #    are in docs/releases/<tag>.md; otherwise nothing is built.
 # 2. build: the same build and checks as every push, recomp-host.yml (Linux
-#    on Ubuntu 22.04 with the tarball and AppImage, Windows, macOS).
-# 3. publish: the four downloads, each checked for recomplauncher.json at its
+#    on Ubuntu 22.04 with the tarball and AppImage, Windows).
+# 3. publish: the three downloads, each checked for recomplauncher.json at its
 #    top and for no ROM inside (recomp/tools/release.py), go into a GitHub
 #    release for the tag; a tag with a "-" (v0.3.0-beta1) makes a
 #    pre-release, which RecompLauncher offers as a beta.
@@ -71,7 +71,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends squashfs-tools
 
       # One folder per artifact: artifacts/HALBERD-Windows-x64/ (the unpacked
-      # folder), artifacts/HALBERD-Linux-x64/, artifacts/HALBERD-macOS-arm64/.
+      # folder), artifacts/HALBERD-Linux-x64/.
       - uses: actions/download-artifact@v4
         with:
           pattern: HALBERD-*
