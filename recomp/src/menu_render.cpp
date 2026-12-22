@@ -33,6 +33,7 @@
 #include "rt64_render_hooks.h"
 
 #include "halberd.hpp"
+#include "archipelago/archipelago.hpp"
 #include "menu.hpp"
 #include "settings.hpp"
 #include "shader_filters.hpp"
@@ -226,7 +227,7 @@ void draw_hook(plume::RenderCommandList* list, plume::RenderFramebuffer* framebu
     if (g_r.failed || list == nullptr || framebuffer == nullptr) {
         return;
     }
-    if (!halberd::menu_open() && !g_r.ready && !halberd::settings().show_fps) {
+    if (!halberd::menu_open() && !g_r.ready && !halberd::settings().show_fps && !halberd::ap::active()) {
         return;  // never needed yet: nothing to set up or save
     }
     ImGuiContext* previous = ImGui::GetCurrentContext();

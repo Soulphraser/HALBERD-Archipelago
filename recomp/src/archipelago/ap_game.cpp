@@ -560,6 +560,8 @@ void game_update(uint8_t* rdram) {
     }
     if (g_death_pending && in_level && std::chrono::steady_clock::now() - g_death_since > std::chrono::seconds(3)) {
         // The crush didn't come (Kirby somewhere it isn't checked): his health then.
+        fprintf(stdout, "[halberd] archipelago: DeathLink: no crush check came; health to 0\n");
+        fflush(stdout);
         g_death_pending = false;
         g_death_from_link = true;
         set_float(rdram, kHp, 0.0f);
@@ -752,6 +754,8 @@ void around_collision(uint8_t* rdram, recomp_context* ctx, recomp_func_t* origin
     if (g_in_crush && g_death_pending.exchange(false)) {
         g_death_from_link = true;
         ctx->r2 = 1;  // squeezed: Kirby goes down
+        fprintf(stdout, "[halberd] archipelago: DeathLink: Kirby crushed\n");
+        fflush(stdout);
         return;
     }
     original(rdram, ctx);

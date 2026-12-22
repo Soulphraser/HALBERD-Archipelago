@@ -123,6 +123,11 @@ void save_config_locked() {
         {"rando_seed", g_config.rando_seed},
         {"rando_options", rando_options_to_json(g_config.rando)},
         {"rando_key", g_config.rando_key},
+        {"messages_pinned", g_config.messages_pinned},
+        {"messages_all", g_config.messages_all},
+        {"messages_opacity", g_config.messages_opacity},
+        {"messages_lines", g_config.messages_lines},
+        {"messages_corner", g_config.messages_corner},
     };
     if (!write_json(g_dir / "config.json", j)) log("couldn't write config.json");
 }
@@ -217,6 +222,11 @@ void state_init(const std::filesystem::path& data_dir) {
             g_config.rando_seed = j.value("rando_seed", std::string());
             g_config.rando = rando_options_from_json(j.value("rando_options", json::object()));
             g_config.rando_key = j.value("rando_key", std::string());
+            g_config.messages_pinned = j.value("messages_pinned", false);
+            g_config.messages_all = j.value("messages_all", false);
+            g_config.messages_opacity = std::clamp(j.value("messages_opacity", 55), 0, 100);
+            g_config.messages_lines = std::clamp(j.value("messages_lines", 5), 1, 20);
+            g_config.messages_corner = std::clamp(j.value("messages_corner", 0), 0, 3);
         }
         // Test aid: HALBERD_RANDO_GENERATE=<seed text> makes that randomizer
         // seed (options: config.json's, or HALBERD_RANDO_OPTIONS as JSON) and
@@ -283,6 +293,25 @@ bool active() {
 Mode run_mode() {
     std::lock_guard lock{g_mutex};
     return g_run_mode;
+}
+
+std::string setup_problem() {
+    Mode mode;
+    bool have_seed;
+    {
+        std::lock_guard lock{g_mutex};
+        mode = g_run_mode;
+        have_seed = !g_run_key.empty() && g_seed.slot_data.is_object() && !g_seed.slot_data.empty();
+    }
+    if (have_seed) return {};
+    if (mode == Mode::Randomizer) {
+        return "Not randomized yet: press Esc, open the AP tab, choose your settings and press "
+               "\"Make this seed and play it\".";
+    }
+    if (mode == Mode::Archipelago && status().state != State::Connected) {
+        return "Not connected to Archipelago: press Esc, open the AP tab, fill in the room and press Connect.";
+    }
+    return {};
 }
 
 std::string active_save_key() {

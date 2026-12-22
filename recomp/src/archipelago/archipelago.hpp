@@ -65,6 +65,12 @@ struct Config {
     std::string rando_seed;    // what was typed (any text)
     RandoOptions rando;        // the options for the next one generated
     std::string rando_key;     // the randomizer seed save in use: "rando_..."
+    // The message box over the game
+    bool messages_pinned = false;   // stays up (else each line fades after 7 s)
+    bool messages_all = false;      // every message (else only those about you)
+    int messages_opacity = 55;      // its background, %
+    int messages_lines = 5;         // 1-20
+    int messages_corner = 0;        // 0 bottom left, 1 top left, 2 top right, 3 bottom right
 };
 
 // Loads config.json (main thread, before the game starts) and, in
@@ -77,6 +83,10 @@ void set_config(const Config& c);  // saves config.json
 // seed whose save is loaded (or will be, once a seed is known).
 bool active();
 Mode run_mode();
+// This run is in Archipelago or randomizer mode but has nothing to play yet
+// (no seed made, never connected): what to do, for the box over the game.
+// Empty when all is well.
+std::string setup_problem();
 // The save key this run uses ("" before any seed is known).
 std::string active_save_key();
 // What the connected room's seed/slot would use.

@@ -94,6 +94,10 @@ Next time, HALBERD remembers the room and connects when it starts. If the connec
 playing: your checks are saved and sent when you're back online. The AP tab also shows the room's
 messages, a chat box (`!hint` works there), and how far your seed has got.
 
+**Message box:** items you get pop up in a box over the game. In the AP tab's **Messages** section
+you can tick **Keep the message box on screen**, change its **opacity**, how many lines it shows
+and which corner it sits in, and (on Archipelago) show everyone's messages, not only yours.
+
 ### How it plays
 
 - **Items you receive:** copy abilities (you can only keep an ability once you have it), Power
@@ -114,7 +118,9 @@ randomizer. It uses the same logic as the APWorld, so every seed can be beaten.
 2. Type anything as the **Seed**, or press **Random**. The same seed text with the same options
    always makes the same game, so you can race a friend.
 3. Pick your options.
-4. Press **Make this seed and play it**, then restart when it asks (**Restart now**).
+4. Press **Make this seed and play it**, then restart when it asks (**Restart now**). Picking
+   Randomizer alone doesn't switch anything until you've made a seed; if a game is ever started
+   with nothing to play, a box at the top of the screen says what to do.
 5. Items you find pop up on screen and in the AP tab.
 
 **Spoiler log:** every seed's spoiler log is saved when you make it. It lists the stage layout,
