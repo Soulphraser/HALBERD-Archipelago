@@ -77,6 +77,7 @@
 
 #include "halberd.hpp"
 #include "settings.hpp"
+#include "archipelago/archipelago.hpp"
 
 #if defined(__linux__)
 #include <unistd.h>
@@ -164,6 +165,7 @@ void hook_dma_overlay_load(uint8_t* rdram, recomp_context* ctx) {
         {0x211490, 0x2263D0, 0x801DB1E0}, {0x2263D0, 0x2308C0, 0x801DB1E0}, {0x2308C0, 0x23E630, 0x8021DF20},
         {0x23E630, 0x2501C0, 0x8021DF20}, {0x2501C0, 0x250320, 0x80300000},
     };
+    halberd::ap::game_boot(rdram);  // Archipelago mode: its save file, before the game reads it
     const uint32_t rom = static_cast<uint32_t>(MEM_W(0x0, ctx->r4));
     const uint32_t rom_end = static_cast<uint32_t>(MEM_W(0x4, ctx->r4));
     const int32_t ram = MEM_W(0x8, ctx->r4);
@@ -204,6 +206,28 @@ void hook_fatal_printf(uint8_t* rdram, recomp_context* ctx) {
     fflush(stdout);
 }
 
+// Once per game update: achievements, then Archipelago mode.
+void hook_game_update(uint8_t* rdram, recomp_context* ctx) {
+    halberd::achievements_frame(rdram, ctx);
+    halberd::ap::game_update(rdram);
+}
+
+// Archipelago mode (archipelago/ap_game.cpp) around hooks other parts of
+// HALBERD already have on the same functions.
+void around_level_run_all(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original) {
+    halberd::ap::around_level_run(rdram, ctx, original, halberd::coop_around_level_run);
+}
+void around_world_select_all(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original) {
+    halberd::ap::menu_entered(rdram);
+    if (halberd_test_warp_world(rdram)) return;  // HALBERD_WARP
+    original(rdram, ctx);
+}
+void around_stage_select_all(uint8_t* rdram, recomp_context* ctx, recomp_func_t* original) {
+    halberd::ap::menu_entered(rdram);
+    if (halberd_test_warp_level(rdram)) return;  // HALBERD_WARP
+    original(rdram, ctx);
+}
+
 // Run a host function when a game function starts.
 struct EntryHook {
     const char* func;
@@ -216,7 +240,8 @@ constexpr EntryHook kEntryHooks[] = {
     {"func_80003DC0", halberd::input_sync_game_ports},  // the game's players from its ports, each frame (input.cpp)
     {"func_80170D88_ovl3", hook_infinite_flight},       // puffed-up Kirby, each frame (above)
     {"fatal_printf", hook_fatal_printf},  // (above)
-    {"func_80000510", halberd::achievements_frame},  // gtlMain's stack check: once per game update (achievements.cpp)
+    {"func_80000510", hook_game_update},  // gtlMain's stack check: once per game update (achievements.cpp, archipelago)
+    {"func_800B9CB4", halberd::ap::entry_shard_taken},  // a crystal shard picked up (Archipelago check)
 };
 
 // Run a host function instead of a game function: `hook` (when it returns
@@ -239,8 +264,13 @@ void around_cutscene(uint8_t* rdram, recomp_context* ctx, recomp_func_t* origina
 }
 constexpr Wrap kWraps[] = {
     {"func_80154D60_ovl6", nullptr, around_cutscene},  // a cutscene plays
-    {"func_80159A54_ovl4", halberd_test_warp_world, nullptr},  // HALBERD_WARP
-    {"func_8015531C_ovl4", halberd_test_warp_level, nullptr},
+    {"func_80159A54_ovl4", nullptr, around_world_select_all},  // the planet select (HALBERD_WARP, Archipelago)
+    {"func_8015531C_ovl4", nullptr, around_stage_select_all},  // a planet's map (HALBERD_WARP, Archipelago)
+    // Archipelago mode (archipelago/ap_game.cpp; nothing changes outside it)
+    {"func_8011E190", nullptr, halberd::ap::around_inhale_apply},  // Kirby gets the swallowed ability
+    {"func_800B94FC", nullptr, halberd::ap::around_stage_states},  // the stage states from the save's progress
+    {"func_8015874C_ovl4", nullptr, halberd::ap::around_last_world},  // the planet select's last planet
+    {"func_80153294_ovl4", nullptr, halberd::ap::around_stage_shard},  // a map spot's shard marks
     {"func_80100790", nullptr, around_sky_layers},  // the level's sky (widescreen)
     {"draw_kirby_lives", nullptr, halberd::crystal_tracker_around_lives},  // the HUD's lives (crystal_tracker.cpp)
     // co-op (coop.cpp)
@@ -302,7 +332,7 @@ constexpr Wrap kWraps[] = {
     {"func_80151CEC_ovl4", nullptr, halberd::coop_around_title},       // the logos or the title screen (co-op: the players' Kirbys)
     {"func_800AB2C0", nullptr, halberd::coop_around_title_draw},       // a model's draw (the title's Kirby among them)
     {"func_800AB314", nullptr, halberd::coop_around_gameover_draw},   // a model's draw (the game over's cast among them)
-    {"func_800F6AD4", nullptr, halberd::coop_around_level_run},       // a level's run (co-op: everyone in at its start)
+    {"func_800F6AD4", nullptr, around_level_run_all},       // a level's run (co-op: everyone in at its start; Archipelago)
     // (power stars; their hit tests are coop_around_contact's, above)
     {"func_800AA888", nullptr, halberd::coop_around_model_is},       // Kirby's model is that one
     {"func_800AA8E4", nullptr, halberd::coop_around_slot_model_is},  // a slot's model is that one

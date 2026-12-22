@@ -197,6 +197,9 @@ find_package(Threads REQUIRED)
 set(RL_ACH_RETROACHIEVEMENTS OFF)
 add_subdirectory("${RECOMPACHIEVEMENTS_DIR}/sdk" ${CMAKE_BINARY_DIR}/rl_achievements EXCLUDE_FROM_ALL)
 
+# Archipelago (src/archipelago/): WebSocket, TLS and JSON libraries.
+include(cmake/archipelago.cmake)
+
 # The sources include <SDL2/SDL.h>, which every SDL2 package layout provides
 # except SDL's VC development package (SDL.h straight in include/). For that
 # one, forwarding headers under <build>/sdl2-forward/SDL2/ bridge the gap.
@@ -263,6 +266,11 @@ add_executable(halberd-recomp
     src/rsp_interp.cpp
     src/game_registration.cpp
     src/game_code.cpp
+    src/archipelago/ap_client.cpp
+    src/archipelago/ap_state.cpp
+    src/archipelago/ap_game.cpp
+    src/archipelago/ap_menu.cpp
+    src/archipelago/ap_yaml.cpp
     "${HALBERD_EMBEDDED_CPP}"
     # N64Recomp's reader for its configuration and symbol files, which its
     # library leaves to the command-line tools (unmodified source).
@@ -364,6 +372,7 @@ target_link_libraries(halberd-recomp PRIVATE
     rt64
     halberd_xbrz
     rl_achievements
+    halberd_archipelago_deps
     nfd
     SDL2::SDL2
     Threads::Threads
