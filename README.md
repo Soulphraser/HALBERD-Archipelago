@@ -78,7 +78,8 @@ seeds it generates.
    everyone else's (max 16 characters).
 3. Choose your options: goal, how many Crystal Shards, stage shuffle, boss shuffle, consumables,
    Kirby's color, DeathLink and so on.
-4. Press **Save YAML**, then **Open folder** to find the file (`<your name>.yaml`).
+4. Changed too much? **Reset to defaults** puts every option back (your name stays).
+5. Press **Save YAML**, then **Open folder** to find the file (`<your name>.yaml`).
 
 ### 2. Generate the game (whoever hosts does this)
 
@@ -127,6 +128,29 @@ and which corner it sits in, and (on Archipelago) show everyone's messages, not 
   shows as a spinning 3D Archipelago logo (six coloured spheres in a ring).
   A spot you've already collected looks as usual.
 
+## Tracker
+
+Press **Esc**, open the **AP** tab, pick **Archipelago** or **Randomizer**, and press
+**Open PopTracker**. The tracker opens in a window of its own, so it can sit beside the game or on
+another screen, and it keeps itself up to date while you play:
+
+- **Randomizer:** it follows the seed you're playing.
+- **Archipelago:** it joins the room by itself, as long as the server and slot name are filled in.
+
+It shows your abilities, friends, items, Crystal Shards and bosses, and a map of every planet:
+**green** is something you can get now, **red** isn't reachable yet, **grey with a tick** is done.
+Hover anything for details. The stage Kirby is in has a yellow frame.
+
+- **Follow Kirby:** the map changes to the planet you're on.
+- **Combos:** shows or hides the Power Combos. On by default when they're split into items; on other
+  seeds, tick it to see every combo your abilities can make.
+- **Reveal stages** (shuffled seeds): a spoiler that tells which spot each stage is at.
+
+The tracker's pictures and maps are **Run_In_A_Week's**
+[Kirby 64 Archipelago Tracker](https://github.com/RunInAWeek/Kirby-64-Archipelago-Tracker). They
+aren't part of this download: HALBERD gets them (1 MB) from that project's release page the first
+time you open the tracker.
+
 ## Randomizer (offline, no server)
 
 Want to play a randomized Kirby 64 by yourself without setting up Archipelago? Use the
@@ -135,7 +159,7 @@ randomizer. It uses the same logic as the APWorld, so every seed can be beaten.
 1. Press **Esc**, open the **AP** tab and pick **Randomizer** under **Mode**.
 2. Type anything as the **Seed**, or press **Random**. The same seed text with the same options
    always makes the same game, so you can race a friend.
-3. Pick your options.
+3. Pick your options. **Reset options to defaults** undoes everything you changed.
 4. Press **Make this seed and play it**, then restart when it asks (**Restart now**). Picking
    Randomizer alone doesn't switch anything until you've made a seed; if a game is ever started
    with nothing to play, a box at the top of the screen says what to do.
@@ -164,7 +188,7 @@ Pick **Normal** under Mode to go back to the regular game and your regular saves
 | Quit          | Ctrl+Q           |                  |
 
 Esc > Controls has a page for each of the four players: keyboard or controller, and their own buttons.
-The menu's tabs: **AP** (Archipelago and randomizer), **YAML**, Display, Mods, Cheats, Controls, General.
+The menu's tabs: **AP** (Archipelago, randomizer and tracker), **YAML**, Display, Mods, Cheats, Assets, Controls, General.
 
 ## Features
 
@@ -270,6 +294,12 @@ saves or anything made from the ROM.
   that work: the items, locations, logic, slot data, the base patch's rules (friends, consumables,
   DeathLink, unlocks) and Kirby's color palettes. The offline randomizer runs the APWorld's own
   item pool and logic. Huge thanks!
+- **[Run_In_A_Week](https://github.com/RunInAWeek)**: the
+  [Kirby 64 Archipelago Tracker](https://github.com/RunInAWeek/Kirby-64-Archipelago-Tracker), the
+  PopTracker pack whose pictures, maps and layout the tracker window shows. Thank you!
+- **[PopTracker](https://github.com/black-sliver/PopTracker)** (black-sliver and contributors): the
+  tracker that pack is made for, and the format it uses. HALBERD's window reads the pack itself;
+  the pack also works in PopTracker.
 - **The [Archipelago](https://archipelago.gg) team and community**: the multiworld system, server
   and network protocol.
 - **[N64Recomp](https://github.com/N64Recomp/N64Recomp)** and
@@ -279,7 +309,8 @@ saves or anything made from the ROM.
 - **The Kirby 64 decompilation contributors**: the game's code and symbols that HALBERD relies on.
 - Libraries: [IXWebSocket](https://github.com/machinezone/IXWebSocket),
   [Mbed TLS](https://github.com/Mbed-TLS/mbedtls), [zlib](https://github.com/madler/zlib),
-  [nlohmann/json](https://github.com/nlohmann/json), [Dear ImGui](https://github.com/ocornut/imgui)
+  [nlohmann/json](https://github.com/nlohmann/json), [Dear ImGui](https://github.com/ocornut/imgui),
+  [SDL](https://github.com/libsdl-org/SDL), [stb](https://github.com/nothings/stb), [miniz](https://github.com/richgel999/miniz)
   and the others listed in the downloads' `licenses/` folder.
 
 ## License

@@ -2007,6 +2007,10 @@ bool halberd::menu_holds_game() {
     return g_holding.load();
 }
 
+void halberd::menu_theme(float scale) {
+    apply_theme(scale);
+}
+
 void halberd::menu_set_open(bool open) {
     if (g_open.exchange(open) != open) {
         fprintf(stdout, "[halberd] menu %s\n", open ? "opened" : "closed");

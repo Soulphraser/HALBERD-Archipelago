@@ -107,6 +107,7 @@ void print_usage(FILE* out) {
 "  --settings FILE            read settings from FILE instead of\n"
 "                             DATA_DIR/settings.toml (written with the\n"
 "                             commented defaults if missing)\n"
+"  --tracker=archipelago|randomizer   only the tracker window\n"
 "  --fullscreen, --windowed   override [window] fullscreen for this run\n"
 "\n"
 "environment:\n"
@@ -165,6 +166,8 @@ bool parse_args(int argc, char** argv, int& exit_now) {
             }
         } else if (a == "--check-recompiler") {
             opt.check_recompiler = true;
+        } else if (a == "--tracker=archipelago" || a == "--tracker=randomizer") {
+            opt.tracker = a == "--tracker=archipelago" ? 1 : 2;
         } else if (a == "--check-filters") {
             opt.check_filters = true;
         } else if (a == "--quit-after-frames") {
@@ -1329,6 +1332,9 @@ int main(int argc, char** argv) {
         return exit_now < 0 ? 2 : exit_now;
     }
     halberd::Options& opt = halberd::options();
+    if (opt.tracker != 0) {  // the tracker window (ap_tracker.cpp): no game, no log of its own
+        return halberd::ap::tracker_main(opt.data_dir, static_cast<halberd::ap::Mode>(opt.tracker));
+    }
     log_to_file_without_output(opt.data_dir);
     arm_crash_reporter(opt.data_dir);
     // Test aid: crash on purpose, to check the crash report window.

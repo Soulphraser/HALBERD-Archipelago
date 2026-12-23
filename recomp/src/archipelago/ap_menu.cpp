@@ -263,6 +263,26 @@ void menu_page() {
                                : "Fill in the room below and press Connect.");
         ImGui::PopStyleColor();
     }
+    // ---- the tracker, in a window of its own
+    if (page != Mode::Normal) {
+        const bool ready = page == Mode::Randomizer ? !c.rando_key.empty()
+                                                    : g_fields.server[0] != '\0' && g_fields.slot[0] != '\0';
+        static bool failed = false;
+        ImGui::BeginDisabled(!ready);
+        if (ImGui::Button("Open PopTracker")) {
+            if (page == Mode::Archipelago) store_fields();
+            failed = !tracker_open(page);
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::AlignTextToFramePadding();
+        ImGui::PushStyleColor(ImGuiCol_Text, failed ? kBad : kDim);
+        ImGui::TextWrapped("%s", failed ? "Couldn't open the tracker window."
+                                 : ready ? "Opens in its own window and connects by itself."
+                                 : page == Mode::Randomizer ? "Make a seed first."
+                                                            : "Fill in the server and slot name first.");
+        ImGui::PopStyleColor();
+    }
     std::string why;
     if (restart_needed(why)) {
         ImGui::PushStyleColor(ImGuiCol_Text, kBusy);

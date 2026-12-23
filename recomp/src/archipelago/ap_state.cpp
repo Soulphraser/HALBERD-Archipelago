@@ -118,6 +118,27 @@ json scouts_json() {  // g_mutex held
     return o;
 }
 
+void config_from_json(const json& j, Config& c) {
+    if (j.contains("mode") && j["mode"].is_number_integer()) {
+        c.mode = static_cast<Mode>(std::clamp(j["mode"].get<int>(), 0, 2));
+    } else {
+        c.mode = j.value("enabled", false) ? Mode::Archipelago : Mode::Normal;
+    }
+    c.server = j.value("server", std::string());
+    c.slot = j.value("slot", std::string());
+    c.password = j.value("password", std::string());
+    c.death_link = j.value("death_link", false);
+    c.save_key = j.value("save_key", std::string());
+    c.rando_seed = j.value("rando_seed", std::string());
+    c.rando = rando_options_from_json(j.value("rando_options", json::object()));
+    c.rando_key = j.value("rando_key", std::string());
+    c.messages_pinned = j.value("messages_pinned", false);
+    c.messages_all = j.value("messages_all", false);
+    c.messages_opacity = std::clamp(j.value("messages_opacity", 55), 0, 100);
+    c.messages_lines = std::clamp(j.value("messages_lines", 5), 1, 20);
+    c.messages_corner = std::clamp(j.value("messages_corner", 0), 0, 3);
+}
+
 void save_config_locked() {
     json j = {
         {"mode", static_cast<int>(g_config.mode)},
@@ -227,24 +248,7 @@ void state_init(const std::filesystem::path& data_dir) {
         g_dir = data_dir / "archipelago";
         json j;
         if (read_json(g_dir / "config.json", j) && j.is_object()) {
-            if (j.contains("mode") && j["mode"].is_number_integer()) {
-                g_config.mode = static_cast<Mode>(std::clamp(j["mode"].get<int>(), 0, 2));
-            } else {
-                g_config.mode = j.value("enabled", false) ? Mode::Archipelago : Mode::Normal;
-            }
-            g_config.server = j.value("server", std::string());
-            g_config.slot = j.value("slot", std::string());
-            g_config.password = j.value("password", std::string());
-            g_config.death_link = j.value("death_link", false);
-            g_config.save_key = j.value("save_key", std::string());
-            g_config.rando_seed = j.value("rando_seed", std::string());
-            g_config.rando = rando_options_from_json(j.value("rando_options", json::object()));
-            g_config.rando_key = j.value("rando_key", std::string());
-            g_config.messages_pinned = j.value("messages_pinned", false);
-            g_config.messages_all = j.value("messages_all", false);
-            g_config.messages_opacity = std::clamp(j.value("messages_opacity", 55), 0, 100);
-            g_config.messages_lines = std::clamp(j.value("messages_lines", 5), 1, 20);
-            g_config.messages_corner = std::clamp(j.value("messages_corner", 0), 0, 3);
+            config_from_json(j, g_config);
         }
         // Test aid: HALBERD_RANDO_GENERATE=<seed text> makes that randomizer
         // seed (options: config.json's, or HALBERD_RANDO_OPTIONS as JSON) and
@@ -301,6 +305,27 @@ void set_config(const Config& c) {
     std::lock_guard lock{g_mutex};
     g_config = c;
     save_config_locked();
+}
+
+bool read_config_file(const std::filesystem::path& dir, Config& out) {
+    json j;
+    if (!read_json(dir / "config.json", j) || !j.is_object()) return false;
+    try {
+        config_from_json(j, out);
+    } catch (const std::exception&) {
+        return false;
+    }
+    return true;
+}
+
+std::string seed_file_part(const std::string& s) {
+    return sanitize(s);
+}
+
+void set_live_spot(const std::string& spot) {
+    std::lock_guard lock{g_mutex};
+    if (g_run_key.empty()) return;
+    write_json(g_dir / "live.json", json{{"key", g_run_key}, {"spot", spot}});
 }
 
 bool active() {

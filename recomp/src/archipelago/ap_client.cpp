@@ -65,6 +65,7 @@ struct Shared {
     bool want = false;
     std::string address, slot_name, password;
     bool death_link = false;
+    bool tracker = false;  // set_tracker_client
     uint64_t session = 0;  // bumped on every connect()/disconnect()
 
     // What we know.
@@ -316,6 +317,7 @@ void send_connect(ix::WebSocket& ws) {  // g_mutex held
     version["class"] = "Version";
     json tags = json::array({"AP"});
     if (g.death_link) tags.push_back("DeathLink");
+    if (g.tracker) tags = json::array({"Tracker", "NoText"});
     json connect = {
         {"cmd", "Connect"},
         {"password", g.password},
@@ -405,7 +407,7 @@ void handle_command(ix::WebSocket& ws, const json& cmd) {  // g_mutex held
         }
         g.slot_data = cmd.value("slot_data", json::object());
         // What's at our locations, to show it in the game.
-        {
+        if (!g.tracker) {
             json locs = json::array();
             for (int64_t l : g.checked) locs.push_back(l);
             for (int64_t l : g.missing) locs.push_back(l);
@@ -434,6 +436,7 @@ void handle_command(ix::WebSocket& ws, const json& cmd) {  // g_mutex held
         g.refused = true;
         g.want = false;
         g.status.state = State::Failed;
+        g.status.refused = true;
         g.status.text = why;
         add_text("Connection refused: " + why, kColorTrap);
         log_line("refused: %s", why);
@@ -703,6 +706,15 @@ void disconnect() {
     g.status.text = "Disconnected";
     g.status.reconnecting = false;
     g_cv.notify_all();
+}
+
+void set_tracker_client(bool on) {
+    std::lock_guard lock{g_mutex};
+    g.tracker = on;
+}
+
+std::string tls_ca_file() {
+    return ca_file();
 }
 
 Status status() {

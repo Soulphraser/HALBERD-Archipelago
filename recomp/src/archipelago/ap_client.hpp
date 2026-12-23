@@ -40,6 +40,7 @@ struct Status {
     std::string slot_name;  // our slot's name (Connected)
     int team = 0;
     int slot = 0;
+    bool refused = false;       // Failed because the server said no (not: unreachable)
     bool reconnecting = false;  // Connected before, the socket dropped, retrying
 };
 
@@ -67,6 +68,11 @@ void connect(const std::string& address, const std::string& slot_name, const std
              bool death_link);
 void disconnect();
 Status status();
+// Join as a tracker beside the game's own connection (tags Tracker, NoText).
+// Before connect().
+void set_tracker_client(bool on);
+// Trusted CA certificates for TLS (IXWebSocket's caFile).
+std::string tls_ca_file();
 
 // Bumped whenever items, checked locations or slot data change.
 uint64_t generation();

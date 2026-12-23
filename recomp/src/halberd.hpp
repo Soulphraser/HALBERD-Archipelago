@@ -42,6 +42,7 @@ namespace halberd {
         std::filesystem::path data_dir;                 // --data-dir / see default_data_dir()
         bool renderer_test = false;                     // --renderer-test
         bool check_recompiler = false;                  // --check-recompiler
+        int tracker = 0;  // --tracker: 1 Archipelago, 2 randomizer
         bool check_filters = false;                     // --check-filters
         double renderer_test_seconds = 3.0;
         uint64_t quit_after_frames = 0;                 // --quit-after-frames / HALBERD_QUIT_AFTER_FRAMES
@@ -80,6 +81,9 @@ namespace halberd {
     // The command line to start HALBERD again with (main, at startup), then
     // quit and start it again (menu), done as the process ends.
     void restart_prepare(int argc, char** argv);
+    // Another copy of the program with this command line plus `extra` (one
+    // argument, no spaces).
+    bool launch_copy(const std::string& extra);
     void request_restart();
     void restart_if_requested();  // just before the process exits
 

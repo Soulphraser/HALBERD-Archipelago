@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <thread>
 #include <vector>
 
 #if defined(_WIN32)
@@ -24,6 +25,7 @@
 #include <windows.h>
 #else
 #include <spawn.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #if defined(__APPLE__)
 #include <mach-o/dyld.h>
@@ -80,6 +82,33 @@ void halberd::restart_prepare(int argc, char** argv) {
     for (int i = 0; i < argc; i++) {
         g_args.emplace_back(argv[i]);
     }
+#endif
+}
+
+bool halberd::launch_copy(const std::string& extra) {
+    if (g_exe.empty()) return false;
+#if defined(_WIN32)
+    std::wstring cmd = g_command_line + L" " + std::wstring(extra.begin(), extra.end());
+    cmd.push_back(L'\0');
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(g_exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) return false;
+    AllowSetForegroundWindow(pi.dwProcessId);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return true;
+#else
+    std::vector<std::string> args = g_args;
+    if (args.empty()) args.push_back(g_exe);
+    args.push_back(extra);
+    std::vector<char*> argv;
+    for (std::string& a : args) argv.push_back(a.data());
+    argv.push_back(nullptr);
+    pid_t pid = 0;
+    if (posix_spawn(&pid, g_exe.c_str(), nullptr, nullptr, argv.data(), environ) != 0) return false;
+    std::thread([pid] { waitpid(pid, nullptr, 0); }).detach();
+    return true;
 #endif
 }
 

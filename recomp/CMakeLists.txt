@@ -300,6 +300,8 @@ add_executable(halberd-recomp
     src/archipelago/ap_menu.cpp
     src/archipelago/ap_yaml.cpp
     src/archipelago/ap_rando.cpp
+    src/archipelago/ap_tracker.cpp
+    "${RT64_DIR}/src/contrib/imgui/backends/imgui_impl_sdlrenderer2.cpp"
     "${HALBERD_EMBEDDED_CPP}"
     # N64Recomp's reader for its configuration and symbol files, which its
     # library leaves to the command-line tools (unmodified source).

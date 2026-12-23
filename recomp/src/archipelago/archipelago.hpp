@@ -17,6 +17,7 @@
 //                  spoiler log.
 //   ap_data.inc    tables generated from the APWorld (locations, rules,
 //                  consumables, Kirby's colors).
+//   ap_tracker.cpp the tracker window (a second copy of the program, --tracker).
 //   ap_client.cpp  the server connection.
 
 #ifndef HALBERD_ARCHIPELAGO_HPP
@@ -130,6 +131,13 @@ void set_items_applied(size_t n);
 // current, saves the seed state when it changed.
 void state_frame();
 
+// Where Kirby is, for the tracker window: "map:<world>" or
+// "stage:<world>:<stage>" (the real stage, 0-based), into live.json.
+void set_live_spot(const std::string& spot);
+// config.json as it is on disk now (the tracker window follows it).
+bool read_config_file(const std::filesystem::path& dir, Config& out);
+std::string seed_file_part(const std::string& s);  // a name as it is in a save key
+
 // The runtime's save file for this run (librecomp swaps it at boot).
 void select_save_file();
 
@@ -218,6 +226,23 @@ struct RandoSeed {
 std::string spoiler_name(const std::string& key);
 bool rando_generate(const std::string& seed_text, const RandoOptions& options, RandoSeed& out, std::string& why);
 std::string rando_random_seed_text();
+// The logic, for the tracker: every location, and whether these items reach it.
+struct LogicLocation {
+    int64_t id = 0;
+    std::string name;
+    int kind = 0;        // 0 stage clear, 1 shard, 2 boss, 3 1-Up, 4 food, 5 star
+    int stage = 0;       // the real stage 1-22 (0x200 + world for a boss, 0x700 Dark Star)
+    int spot_world = 0;  // where that stage is on the planet maps in this seed (0-5, 6 Dark Star)
+    int spot_stage = 0;  // 0-based; -1 for bosses and Dark Star
+    bool reachable = false;
+};
+struct LogicView {
+    std::vector<LogicLocation> locations;
+    int boss_req[6] = {};
+    bool dark_star = false;
+    bool shuffled = false;  // some stage isn't at its usual spot
+};
+LogicView logic_view(const nlohmann::json& slot_data, const std::vector<int64_t>& items);
 // The randomizer part of the Archipelago page.
 void rando_menu_section();
 // Names from the APWorld's tables.
@@ -229,6 +254,13 @@ int consumable_kind(int64_t location);  // 3 1-Up, 4 food, 5 star, else 0
 // Kirby's color from slot data, into the ROM (librecomp's copy) at boot.
 void apply_flavor(const nlohmann::json& slot_data);
 const char* flavor_name(int index, int& preset_id);  // the randomizer's list; nullptr past its end
+
+// ------------------------------------------------------------ ap_tracker.cpp
+
+// Opens the tracker in a window of its own (or brings it to the front).
+bool tracker_open(Mode mode);
+// That window's process (main, --tracker=archipelago|randomizer).
+int tracker_main(const std::filesystem::path& data_dir, Mode mode);
 
 } // namespace halberd::ap
 

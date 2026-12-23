@@ -221,6 +221,32 @@ void yaml_page() {
         const std::string url = "file:///" + yaml_dir().generic_string();
         SDL_OpenURL(url.c_str());
     }
+    ImGui::SameLine();
+    static Yaml before;
+    static bool can_undo = false;
+    static std::string after_reset;
+    if (can_undo && build() != after_reset) can_undo = false;  // edited since
+    if (ImGui::Button("Reset to defaults")) {
+        const std::string was = build();
+        Yaml fresh;
+        fresh.loaded = true;
+        std::memcpy(fresh.name, y.name, sizeof(fresh.name));
+        const Yaml old = y;
+        y = fresh;
+        if (build() != was) {
+            before = old;
+            can_undo = true;
+            after_reset = build();
+        }
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Every option goes back to its default. Your player name stays.");
+    if (can_undo) {
+        ImGui::SameLine();
+        if (ImGui::Button("Undo reset")) {
+            y = before;
+            can_undo = false;
+        }
+    }
     if (!g_saved_path.empty()) {
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.55f, 0.95f, 0.55f, 1.0f));
         ImGui::TextWrapped("Saved: %s", g_saved_path.c_str());

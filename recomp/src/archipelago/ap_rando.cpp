@@ -677,6 +677,64 @@ bool rando_generate(const std::string& seed_text, const RandoOptions& options, R
     return true;
 }
 
+LogicView logic_view(const nlohmann::json& sd, const std::vector<int64_t>& items) {
+    LogicView v;
+    RandoOptions o;
+    Generator g(o, 0);
+    g.make_levels();
+    LogicState s;
+    try {
+        if (sd.is_object()) {
+            if (sd.contains("player_levels") && sd["player_levels"].is_object()) {
+                for (int w = 0; w < kWorlds; w++) {
+                    const std::string key = std::to_string(w + 1);
+                    if (!sd["player_levels"].contains(key)) continue;
+                    const nlohmann::json& list = sd["player_levels"][key];
+                    for (int i = 0; i < kSlots[w] && i < static_cast<int>(list.size()); i++) {
+                        const int id = list[static_cast<size_t>(i)].get<int>();
+                        if (i < kSlots[w] - 1 && (id < 1 || id > 0x16)) continue;
+                        g.levels[w][i] = id;
+                    }
+                }
+            }
+            if (sd.contains("boss_requirements") && sd["boss_requirements"].is_array()) {
+                for (size_t w = 0; w < kWorlds && w < sd["boss_requirements"].size(); w++) {
+                    g.boss_req[w] = sd["boss_requirements"][w].get<int>();
+                }
+            }
+            if (sd.contains("split_power_combos")) {
+                const nlohmann::json& split = sd["split_power_combos"];
+                s.split = split.is_boolean() ? split.get<bool>() : split.get<int>() != 0;
+            }
+        }
+    } catch (const std::exception&) {
+    }
+    int spot[0x17] = {};
+    for (int w = 0; w < kWorlds; w++) {
+        v.boss_req[w] = g.boss_req[w];
+        for (int i = 0; i < kSlots[w] - 1; i++) {
+            g.stage_world[g.levels[w][i]] = w;
+            spot[g.levels[w][i]] = i;
+            v.shuffled |= g.levels[w][i] != kDefaultLevels[w][i];
+        }
+    }
+    for (int64_t id : items) Generator::collect(s, PoolItem{static_cast<int>(id), true});
+    g.events(s);
+    v.dark_star = g.world_open(s, 6);
+    for (const LocationInfo& l : kLocations) {
+        LogicLocation out;
+        out.id = l.id;
+        out.name = l.name;
+        out.kind = l.kind;
+        out.stage = l.stage;
+        out.spot_world = g.world_of(l);
+        out.spot_stage = l.stage >= 1 && l.stage <= 0x16 ? spot[l.stage] : -1;
+        out.reachable = g.reachable(s, l.id);
+        v.locations.push_back(std::move(out));
+    }
+    return v;
+}
+
 // ------------------------------------------------------------ the menu
 
 // A spoiler log's file name: local date and time first (so they sort by when
@@ -842,6 +900,29 @@ void rando_menu_section() {
                 }
             }
             ImGui::EndCombo();
+        }
+    }
+    {
+        static RandoOptions before;
+        static bool can_undo = false;
+        if (changed) can_undo = false;
+        ImGui::Spacing();
+        if (ImGui::Button("Reset options to defaults")) {
+            if (rando_options_to_json(o) != rando_options_to_json(RandoOptions{})) {
+                before = o;
+                can_undo = true;
+                o = RandoOptions{};
+                changed = true;
+            }
+        }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Every option above goes back to its default. The seed text stays.");
+        if (can_undo) {
+            ImGui::SameLine();
+            if (ImGui::Button("Undo reset")) {
+                o = before;
+                can_undo = false;
+                changed = true;
+            }
         }
     }
     if (changed) set_config(c);

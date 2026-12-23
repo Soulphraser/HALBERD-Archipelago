@@ -63,6 +63,8 @@ void menu_set_renderer_info(const std::string& api, const std::string& device);
 // ------------------------------------------------------------ present thread
 // RT64 is set up: install the draw hook that renders the menu.
 void menu_render_attach(RT64::Application* app);
+// The menu's colors and shapes, for the current ImGui context (the tracker window too).
+void menu_theme(float scale);
 // The title's font (menu_render.cpp).
 ImFont* menu_title_font();
 // Called by the draw hook every presented frame with the ImGui context

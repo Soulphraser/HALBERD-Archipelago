@@ -379,9 +379,20 @@ void give_items(uint8_t* rdram, const Seed& s) {
 }
 
 void update_tracker_key(uint8_t* rdram) {
+    const int32_t gs = static_cast<int32_t>(word(rdram, kGameState));
+    // For HALBERD's own tracker window (every mode, offline too).
+    {
+        static std::string live;
+        std::string spot;
+        if (gs == kStateWorldMenu) spot = "map:" + std::to_string(word(rdram, kMapWorld));
+        else if (gs == kStateInLevel) spot = "stage:" + std::to_string(word(rdram, kWorld)) + ":" + std::to_string(word(rdram, kStage));
+        if (!spot.empty() && spot != live) {
+            live = spot;
+            set_live_spot(spot);
+        }
+    }
     const Status st = status();
     if (st.state != State::Connected) return;
-    const int32_t gs = static_cast<int32_t>(word(rdram, kGameState));
     std::string value;
     if (gs == kStateWorldMenu) {
         value = std::to_string(word(rdram, kMapWorld)) + "_S";
