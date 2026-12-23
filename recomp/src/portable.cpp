@@ -66,7 +66,7 @@ bool halberd::portable_can_switch(std::string& why) {
 
 bool halberd::portable_request(bool on, std::string& why) {
     if (on != portable_now() && !can_write(program_folder())) {
-        why = "HALBERD can't write to its own folder: " + program_folder().string();
+        why = "HALBERD Archipelago can't write to its own folder: " + program_folder().string();
         return false;
     }
     g_wanted.store(on ? 1 : 0);
@@ -97,7 +97,7 @@ void halberd::portable_finish() {
     }
     if (on) {
         std::ofstream f(marker);
-        f << "HALBERD keeps its saves and settings in halberd-data next to this file.\n";
+        f << "HALBERD Archipelago keeps its saves and settings in halberd-data next to this file.\n";
     } else {
         fs::remove(marker, ec);
     }

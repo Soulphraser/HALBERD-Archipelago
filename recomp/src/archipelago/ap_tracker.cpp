@@ -542,7 +542,7 @@ public:
             title = c.rando_seed.empty() ? "Randomizer" : "Randomizer: " + c.rando_seed;
             if (c.rando_key.empty()) {
                 light = Light::Busy;
-                text = "No seed yet: make one on HALBERD's AP tab.";
+                text = "No seed yet: make one on HALBERD Archipelago's AP tab.";
             } else if (!seed.valid) {
                 light = Light::Bad;
                 text = "The seed's file can't be read.";
@@ -636,7 +636,7 @@ private:
                           c.save_key.compare(c.save_key.size() - part.size(), part.size(), part) == 0;
         if (c.server.empty() || c.slot.empty()) {
             light = Light::Busy;
-            text = "Fill in the server and slot name on HALBERD's AP tab.";
+            text = "Fill in the server and slot name on HALBERD Archipelago's AP tab.";
             return from_file("", "");
         }
         const std::string want = c.server + "\n" + c.slot + "\n" + c.password;
@@ -1283,7 +1283,7 @@ int tracker_main(const fs::path& data_dir, Mode mode) {
     SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
 #endif
 #ifdef SDL_HINT_APP_NAME
-    SDL_SetHint(SDL_HINT_APP_NAME, "HALBERD tracker");
+    SDL_SetHint(SDL_HINT_APP_NAME, "HALBERD Archipelago tracker");
 #endif
     SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
     SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "1");
@@ -1293,7 +1293,7 @@ int tracker_main(const fs::path& data_dir, Mode mode) {
     }
     const fs::path settings_file = dir / "tracker" / "window.json";
     Settings settings = load_settings_file(settings_file);
-    SDL_Window* window = SDL_CreateWindow("Kirby 64 Tracker (HALBERD)", settings.x, settings.y, settings.w, settings.h,
+    SDL_Window* window = SDL_CreateWindow("Kirby 64 Tracker - HALBERD Archipelago", settings.x, settings.y, settings.w, settings.h,
                                           SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
     if (window == nullptr) {
         fprintf(stderr, "[halberd] tracker: no window: %s\n", SDL_GetError());
@@ -1305,7 +1305,7 @@ int tracker_main(const fs::path& data_dir, Mode mode) {
     SDL_Renderer* renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_PRESENTVSYNC | SDL_RENDERER_ACCELERATED);
     if (renderer == nullptr) renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE);
     if (renderer == nullptr) {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "HALBERD tracker", SDL_GetError(), window);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "HALBERD Archipelago tracker", SDL_GetError(), window);
         SDL_DestroyWindow(window);
         SDL_Quit();
         return 1;

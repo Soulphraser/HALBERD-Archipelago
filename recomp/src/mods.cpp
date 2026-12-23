@@ -659,7 +659,7 @@ bool halberd::mods_load_failed(const std::string& message) {
         }
         for (ModInfo& m : g_mods) {
             if (m.id.empty() || m.id != suspect) continue;
-            m.problem = "Off until HALBERD is started again: another mod did not load.";
+            m.problem = "Off until HALBERD Archipelago is started again: another mod did not load.";
             set_setting(m.id, true);
         }
         suspect.clear();

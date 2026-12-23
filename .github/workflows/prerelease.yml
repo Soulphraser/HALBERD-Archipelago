@@ -98,7 +98,7 @@ jobs:
           } > notes.md
           gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$tag" release/* --prerelease --target "$SHA" \
-            --title "HALBERD-Archipelago build $RUN (pre-release)" --notes-file notes.md
+            --title "HALBERD Archipelago build $RUN (pre-release)" --notes-file notes.md
           # Keep the newest 10 automatic pre-releases.
           gh release list --limit 100 --json tagName,isPrerelease,createdAt \
             --jq '[.[] | select(.isPrerelease and (.tagName | startswith("build-")))] | sort_by(.createdAt) | reverse | .[10:] | .[].tagName' |

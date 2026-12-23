@@ -1837,7 +1837,7 @@ void page_general(halberd::Settings& s) {
         row("Menu Window Size");
         size("##menuwindow", s.menu_window_scale, window);
     }
-    section("HALBERD");
+    section("HALBERD Archipelago");
     const std::filesystem::path data = halberd::options().data_dir;
     if (Rows rows{"##about"}) {
         row("Version");
@@ -2319,7 +2319,7 @@ ImDrawData* halberd::menu_build_frame(int width, int height) {
         ImGui::SetCursorScreenPos(ImVec2(p.x + title * 1.25f, p.y));
         ImGui::PushFont(menu_title_font(), title);
         ImGui::PushStyleColor(ImGuiCol_Text, kPinkLight);
-        ImGui::TextUnformatted("HALBERD");
+        ImGui::TextUnformatted("HALBERD ARCHIPELAGO");
         ImGui::PopStyleColor();
         ImGui::PopFont();
         ImGui::Spacing();

@@ -81,7 +81,7 @@ std::string quoted(const std::string& s) {
 std::string build() {
     const Yaml& y = g_yaml;
     std::ostringstream o;
-    o << "# Kirby 64 - The Crystal Shards, made by HALBERD's YAML page\n";
+    o << "# Kirby 64 - The Crystal Shards, made by HALBERD Archipelago's YAML page\n";
     o << "# (Silvris's APWorld, v0.4.0 or later, generates it).\n";
     o << "name: " << quoted(y.name[0] ? y.name : "Kirby") << "\n";
     o << "game: " << kGameName << "\n";

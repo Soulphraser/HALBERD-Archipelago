@@ -251,7 +251,7 @@ void menu_page() {
     const Mode page = static_cast<Mode>(shown);
     ImGui::PushStyleColor(ImGuiCol_Text, kDim);
     ImGui::TextWrapped(page == Mode::Archipelago
-                           ? "Archipelago: HALBERD plays the seed of the room below, with its own save for each seed."
+                           ? "Archipelago: plays the seed of the room below, with its own save for each seed."
                        : page == Mode::Randomizer
                            ? "Randomizer: a seed made here, played offline, with its own save for each seed."
                            : "The normal game with your normal saves (the other modes never touch them).");

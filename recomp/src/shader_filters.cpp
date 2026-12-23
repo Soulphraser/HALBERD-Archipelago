@@ -222,7 +222,7 @@ void load_library() {
         return;
     }
     if (l.abi_version() != LIBRASHADER_CURRENT_ABI) {
-        l.problem = "librashader's ABI is " + std::to_string(l.abi_version()) + ", HALBERD needs " +
+        l.problem = "librashader's ABI is " + std::to_string(l.abi_version()) + ", HALBERD Archipelago needs " +
                     std::to_string(LIBRASHADER_CURRENT_ABI);
         return;
     }
@@ -598,12 +598,12 @@ void guard_check() {
             continue;
         }
         const char* what = kind == hf::Kind::Screen ? "screen filter" : "2D texture filter";
-        log_line(std::string("HALBERD closed while the ") + what + " " + id + " was starting; " + what + " " + preset +
+        log_line(std::string("HALBERD Archipelago closed while the ") + what + " " + id + " was starting; " + what + " " + preset +
                  " turned off");
         preset.clear();
         std::lock_guard lock(g_guard_mutex);
         g_guard_note[kind == hf::Kind::Texture ? 0 : 1] =
-            std::string("The ") + what + " was turned off because HALBERD closed while it was on (" + id +
+            std::string("The ") + what + " was turned off because HALBERD Archipelago closed while it was on (" + id +
             "). Choose it again to retry.";
     }
     std::string why;

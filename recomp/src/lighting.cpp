@@ -76,7 +76,7 @@ public:
         } catch (const toml::parse_error& e) {
             return "line " + std::to_string(e.source().begin.line) + ": " + std::string(e.description());
         }
-        if (const auto version = root["version"].value<int64_t>(); version && *version > kVersion) return "It is for a newer HALBERD.";
+        if (const auto version = root["version"].value<int64_t>(); version && *version > kVersion) return "It is for a newer HALBERD Archipelago.";
         for (const auto& [key, node] : root) {
             const std::string name(key.str());
             const toml::table* t = node.as_table();

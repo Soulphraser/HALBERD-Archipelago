@@ -653,7 +653,7 @@ bool rando_generate(const std::string& seed_text, const RandoOptions& options, R
 
     // The spoiler log.
     std::ostringstream s;
-    s << "HALBERD-Archipelago randomizer spoiler log\n";
+    s << "HALBERD Archipelago randomizer spoiler log\n";
     s << "Kirby 64 - The Crystal Shards (logic: Silvris's APWorld v0.4.0)\n\n";
     s << "Seed:                 " << text << "\n";
     s << "Goal:                 " << kGoalText[options.goal_speed] << "\n";

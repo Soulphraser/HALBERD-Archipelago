@@ -68,7 +68,7 @@ extern char** environ;
 
 namespace {
 
-constexpr const char* kWindowTitle = "Kirby 64 (HALBERD recomp)";
+constexpr const char* kWindowTitle = "Kirby 64 (HALBERD Archipelago)";
 constexpr const char* kAppId = "halberd-recomp";
 
 void print_usage(FILE* out) {
@@ -252,9 +252,9 @@ ultramodern::gfx_callbacks_t::gfx_data_t create_gfx() {
     set_env_default("SDL_VIDEO_X11_WMCLASS", kAppId);
     set_env_default("SDL_VIDEO_WAYLAND_WMCLASS", kAppId);
 #ifdef SDL_HINT_APP_NAME
-    SDL_SetHint(SDL_HINT_APP_NAME, "HALBERD recomp");
+    SDL_SetHint(SDL_HINT_APP_NAME, "HALBERD Archipelago");
 #endif
-    SDL_SetHint(SDL_HINT_AUDIO_DEVICE_APP_NAME, "HALBERD recomp");
+    SDL_SetHint(SDL_HINT_AUDIO_DEVICE_APP_NAME, "HALBERD Archipelago");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     SDL_SetHint(SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS, "0");
     // (Without these a PlayStation controller does not rumble over Bluetooth.)
@@ -310,7 +310,7 @@ ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callbacks_t::
     const halberd::Settings& s = halberd::settings();
     const bool fullscreen = start_fullscreen();
     uint32_t flags = SDL_WINDOW_RESIZABLE | kRendererWindowFlags;
-    const char* title = halberd::options().renderer_test ? "HALBERD recomp - renderer test" : kWindowTitle;
+    const char* title = halberd::options().renderer_test ? "HALBERD Archipelago - renderer test" : kWindowTitle;
     SDL_Window* w = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, s.window_width,
                                      s.window_height, flags);
     if (w == nullptr) {
@@ -451,7 +451,7 @@ void arm_teardown_guard() {
 // Before quit is requested, a crash is reported to the player instead of
 // the window just vanishing: a message box saying where the log is (the
 // teardown guard above replaces this once quit has been requested).
-char g_crash_text[1024] = "HALBERD stopped unexpectedly.";
+char g_crash_text[1024] = "HALBERD Archipelago stopped unexpectedly.";
 
 std::filesystem::path g_crash_data_dir;
 
@@ -621,7 +621,7 @@ bool write_and_open_crash_report(const char* what) {
     std::time_t now = std::time(nullptr);
     char when[64] = "?";
     std::strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", std::localtime(&now));
-    fprintf(out, "HALBERD crash report -- copy all of this into a bug report.\r\n\r\n");
+    fprintf(out, "HALBERD Archipelago crash report -- copy all of this into a bug report.\r\n\r\n");
     fprintf(out, "halberd-recomp %s, %s\r\n%s\r\n\r\n--- halberd.log ---\r\n", halberd::kVersion, when, what);
 #if defined(_WIN32)
     FILE* in = _wfopen(log.c_str(), L"rb");
@@ -719,7 +719,7 @@ void report_crash(const char* what, const void* context = nullptr) {
     if (halberd::dialogs_allowed() && !write_and_open_crash_report(what)) {
         char text[1400];
         snprintf(text, sizeof(text), "%s\n\n%s", g_crash_text, what);
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Kirby 64 (HALBERD recomp)", text, nullptr);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Kirby 64 (HALBERD Archipelago)", text, nullptr);
     }
 #endif
 }
@@ -978,7 +978,7 @@ void arm_crash_reporter(const std::filesystem::path& data_dir) {
     g_log_fd = fileno(stderr) >= 0 ? fileno(stderr) : 2;
 #endif
     snprintf(g_crash_text, sizeof(g_crash_text),
-             "HALBERD stopped unexpectedly. The details are in halberd.log in %s -- "
+             "HALBERD Archipelago stopped unexpectedly. The details are in halberd.log in %s -- "
              "please send that file with a bug report.",
              data_dir.string().c_str());
     std::set_terminate(on_unexpected_terminate);

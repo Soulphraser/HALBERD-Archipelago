@@ -37,7 +37,7 @@ void halberd::show_error(const std::string& message) {
     if (!dialogs_allowed()) {
         return;
     }
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Kirby 64 (HALBERD recomp)", message.c_str(), nullptr);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Kirby 64 (HALBERD Archipelago)", message.c_str(), nullptr);
 }
 
 std::optional<std::filesystem::path> halberd::ask_for_rom(const std::string& why) {
@@ -45,13 +45,13 @@ std::optional<std::filesystem::path> halberd::ask_for_rom(const std::string& why
         return std::nullopt;
     }
     std::string text =
-        "HALBERD needs your own copy of Kirby 64: The Crystal Shards (USA), as a .z64, .v64 or .n64 file "
+        "HALBERD Archipelago needs your own copy of Kirby 64: The Crystal Shards (USA), as a .z64, .v64 or .n64 file "
         "(or a .zip holding one).\n\n";
     text += why;
     if (!text.empty() && text.back() != '\n') {
         text += '\n';
     }
-    text += "\nChoose the ROM file now? It is checked, and HALBERD keeps a copy in its data folder, "
+    text += "\nChoose the ROM file now? It is checked, and HALBERD Archipelago keeps a copy in its data folder, "
             "so this is only asked once.";
 
     const SDL_MessageBoxButtonData buttons[] = {
@@ -59,7 +59,7 @@ std::optional<std::filesystem::path> halberd::ask_for_rom(const std::string& why
         {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Choose ROM..."},
     };
     const SDL_MessageBoxData box = {
-        SDL_MESSAGEBOX_INFORMATION, nullptr, "Kirby 64 (HALBERD recomp)", text.c_str(),
+        SDL_MESSAGEBOX_INFORMATION, nullptr, "Kirby 64 (HALBERD Archipelago)", text.c_str(),
         SDL_arraysize(buttons), buttons, nullptr,
     };
     int pressed = 0;

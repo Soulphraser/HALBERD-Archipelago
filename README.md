@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="assets/halberd-icon.png" alt="HALBERD icon" width="128">
+  <img src="assets/halberd-archipelago-icon.png" alt="HALBERD Archipelago icon" width="128">
 </p>
 
 <p align="center">
-  <img src="assets/halberd-logo.png" alt="HALBERD" width="560">
+  <img src="assets/halberd-archipelago-logo.png" alt="HALBERD Archipelago" width="560">
 </p>
 
-<h1 align="center">HALBERD-Archipelago</h1>
+<h1 align="center">HALBERD Archipelago</h1>
 
 <p align="center">
   Kirby 64: The Crystal Shards on PC, recompiled from your own ROM,<br>
@@ -47,7 +47,7 @@
 ## Download
 
 > [!WARNING]
-> **HALBERD-Archipelago is still being tested, and not everything has been checked.** Expect bugs, and
+> **HALBERD Archipelago is still being tested, and not everything has been checked.** Expect bugs, and
 > please report them in [Issues](https://github.com/Soulphraser/HALBERD-Archipelago/issues).
 
 Get it from the [Releases page](https://github.com/Soulphraser/HALBERD-Archipelago/releases): the
@@ -69,15 +69,15 @@ Press **Esc** (or Back on a controller) at any time to open the menu. Archipelag
 ## Playing on Archipelago (step by step)
 
 [Archipelago](https://archipelago.gg) is a multiworld randomizer: your items are spread across
-everyone's games, and theirs across yours. HALBERD-Archipelago connects to a room by itself:
+everyone's games, and theirs across yours. HALBERD Archipelago connects to a room by itself:
 you don't need BizHawk, an emulator or a separate client.
 
-Kirby 64 support comes from **Silvris's Kirby 64 APWorld**. HALBERD-Archipelago plays the same
+Kirby 64 support comes from **Silvris's Kirby 64 APWorld**. HALBERD Archipelago plays the same
 seeds it generates.
 
 ### 1. Make your YAML (your options file)
 
-1. Start HALBERD-Archipelago and press **Esc**, then go to the **YAML** tab.
+1. Start HALBERD Archipelago and press **Esc**, then go to the **YAML** tab.
 2. Type your **Player name**. This is your slot name in the room, so it must be different from
    everyone else's (max 16 characters).
 3. Choose your options (hover one to see what it does): goal, how many Crystal Shards, stage shuffle, boss shuffle, consumables,
@@ -100,15 +100,15 @@ generated with the APWorld installed:
 
 ### 3. Connect and play
 
-1. In HALBERD-Archipelago press **Esc** and open the **AP** tab.
+1. In HALBERD Archipelago press **Esc** and open the **AP** tab.
 2. Under **Mode**, pick **Archipelago**.
 3. Fill in **Server** (for example `archipelago.gg:38281`), **Slot name** (the Player name from your
    YAML) and **Password** if the room has one. Tick **DeathLink** if you want it.
 4. Press **Connect**. The status turns green when you're in.
-5. The first time you join a new seed, HALBERD restarts once by itself (or shows **Restart now**)
+5. The first time you join a new seed, HALBERD Archipelago restarts once by itself (or shows **Restart now**)
    to open that seed's own save file. Then pick a file and play.
 
-Next time, HALBERD remembers the room and connects when it starts. If the connection drops, keep
+Next time, HALBERD Archipelago remembers the room and connects when it starts. If the connection drops, keep
 playing: your checks are saved and sent when you're back online. The AP tab also shows the room's
 messages, a chat box (`!hint` works there), and how far your seed has got.
 
@@ -152,7 +152,7 @@ Hover anything for details. The stage Kirby is in has a yellow frame.
 
 The tracker's pictures and maps are **Run_In_A_Week's**
 [Kirby 64 Archipelago Tracker](https://github.com/RunInAWeek/Kirby-64-Archipelago-Tracker). They
-aren't part of this download: HALBERD gets them (1 MB) from that project's release page the first
+aren't part of this download: HALBERD Archipelago gets them (1 MB) from that project's release page the first
 time you open the tracker.
 
 ## Randomizer (offline, no server)
@@ -264,7 +264,7 @@ saves are never touched.
 | RecompLauncher | `recompdata` in the game's folder              |
 
 For portable mode, turn on Esc > General > Portable Mode, or create an empty file named `portable.txt` next to the program (the `.exe`, the
-AppImage or `HALBERD.app`). HALBERD then keeps everything in a `halberd-data` folder beside it.
+AppImage or `HALBERD.app`). HALBERD Archipelago then keeps everything in a `halberd-data` folder beside it.
 
 ## Building from source
 
@@ -280,7 +280,7 @@ recomp/build/halberd-recomp /path/to/your/kirby64.z64
 
 Windows and macOS instructions are in [`recomp/README.md`](recomp/README.md) under "Other
 platforms". Or run `Play HALBERD.bat` (Windows), `Play HALBERD.command` (macOS) or
-`play-halberd.sh` (Linux), which install the build tools (after asking), build and start HALBERD.
+`play-halberd.sh` (Linux), which install the build tools (after asking), build and start HALBERD Archipelago.
 
 ## Reporting problems
 
@@ -302,15 +302,15 @@ saves or anything made from the ROM.
   [Kirby 64 Archipelago Tracker](https://github.com/RunInAWeek/Kirby-64-Archipelago-Tracker), the
   PopTracker pack whose pictures, maps and layout the tracker window shows. Thank you!
 - **[PopTracker](https://github.com/black-sliver/PopTracker)** (black-sliver and contributors): the
-  tracker that pack is made for, and the format it uses. HALBERD's window reads the pack itself;
+  tracker that pack is made for, and the format it uses. HALBERD Archipelago's window reads the pack itself;
   the pack also works in PopTracker.
 - **The [Archipelago](https://archipelago.gg) team and community**: the multiworld system, server
   and network protocol.
 - **[N64Recomp](https://github.com/N64Recomp/N64Recomp)** and
   **[N64ModernRuntime](https://github.com/N64Recomp/N64ModernRuntime)** (Wiseguy and contributors),
   and **[RT64](https://github.com/rt64/rt64)** (Dario and contributors): the recompiler, runtime and
-  renderer under HALBERD.
-- **The Kirby 64 decompilation contributors**: the game's code and symbols that HALBERD relies on.
+  renderer under HALBERD Archipelago.
+- **The Kirby 64 decompilation contributors**: the game's code and symbols that HALBERD Archipelago relies on.
 - Libraries: [IXWebSocket](https://github.com/machinezone/IXWebSocket),
   [Mbed TLS](https://github.com/Mbed-TLS/mbedtls), [zlib](https://github.com/madler/zlib),
   [nlohmann/json](https://github.com/nlohmann/json), [Dear ImGui](https://github.com/ocornut/imgui),
@@ -319,5 +319,5 @@ saves or anything made from the ROM.
 
 ## License
 
-HALBERD is licensed under the [GPL-3.0](COPYING) (GPL-3.0-or-later). The downloads include the
+HALBERD Archipelago is licensed under the [GPL-3.0](COPYING) (GPL-3.0-or-later). The downloads include the
 licenses of all bundled libraries in their `licenses/` folder.

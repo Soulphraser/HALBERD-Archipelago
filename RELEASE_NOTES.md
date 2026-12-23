@@ -1,4 +1,4 @@
-# HALBERD-Archipelago test release 1 (HALBERD 0.3.2)
+# HALBERD Archipelago test release 1 (HALBERD 0.3.2)
 
 > [!WARNING]
 > **This release is for testing. Not everything in it has been checked yet**, so expect bugs, and
