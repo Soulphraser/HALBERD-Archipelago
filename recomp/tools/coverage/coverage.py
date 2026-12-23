@@ -32,7 +32,7 @@ The contact sheets are for a human to LOOK AT: a run that exits cleanly can
 still be garbage on screen. Nothing here judges pixels.
 
 Environment: COVERAGE_OUT (default /tmp/halberd-coverage), COVERAGE_DISPLAY,
-HALBERD_BIN (default recomp/build/halberd-recomp), KIRBY_ROM (default
+HALBERD_BIN (default recomp/build/HALBERD-Archipelago), KIRBY_ROM (default
 baserom.us.z64 in the HALBERD folder).
 
 The ROM, the video and the frames are game material: keep them out of git.
@@ -481,7 +481,7 @@ def main():
         sys.exit("coverage: unknown or no targets: %s (see `coverage.py list`)" % " ".join(unknown))
 
     out_root = os.environ.get("COVERAGE_OUT", "/tmp/halberd-coverage")
-    binary = os.environ.get("HALBERD_BIN", os.path.join(RECOMP, "build", "halberd-recomp"))
+    binary = os.environ.get("HALBERD_BIN", os.path.join(RECOMP, "build", "HALBERD-Archipelago"))
     rom = rom_path()
     display = os.environ.get("COVERAGE_DISPLAY", ":91")
     os.makedirs(out_root, exist_ok=True)

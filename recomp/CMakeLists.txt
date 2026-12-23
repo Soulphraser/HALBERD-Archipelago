@@ -88,7 +88,7 @@ if (MSVC)
     add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/EHs> $<$<COMPILE_LANGUAGE:CXX>:/EHc->)
 endif()
 if (HALBERD_CLANG_CL)
-    # Line tables and a halberd-recomp.pdb, for every target, so that the
+    # Line tables and a HALBERD-Archipelago.pdb, for every target, so that the
     # crash report Play HALBERD.bat makes can name the functions on a
     # crashed thread's stack (it runs llvm-symbolizer). The generated code
     # stays as it was: /DEBUG alone would turn off unreferenced-code removal
@@ -480,6 +480,24 @@ if (WIN32)
         set_target_properties(halberd-recomp PROPERTIES WIN32_EXECUTABLE ON)
         target_link_options(halberd-recomp PRIVATE "/ENTRY:mainCRTStartup")
     endif()
+endif()
+
+# The program's file is HALBERD-Archipelago(.exe). The target, the data folder
+# and the installed folders keep HALBERD's name.
+if (NOT APPLE)
+    set_target_properties(halberd-recomp PROPERTIES OUTPUT_NAME "HALBERD-Archipelago")
+endif()
+if (WIN32)
+    # The .exe's icon and the details Explorer shows. A library of its own, so
+    # that the C++ options don't reach the resource compiler.
+    file(STRINGS src/halberd.hpp _halberd_version REGEX "kVersion = ")
+    string(REGEX REPLACE ".*\"([0-9]+)\\.([0-9]+)\\.([0-9]+).*" "\\1,\\2,\\3,0" HALBERD_VERSION_NUMBERS "${_halberd_version}")
+    string(REPLACE "," "." HALBERD_VERSION_TEXT "${HALBERD_VERSION_NUMBERS}")
+    set(HALBERD_ICON "${CMAKE_CURRENT_SOURCE_DIR}/dist/halberd-archipelago.ico")
+    configure_file(dist/windows.rc.in "${CMAKE_BINARY_DIR}/halberd-windows.rc" @ONLY)
+    add_library(halberd-exe-details OBJECT "${CMAKE_BINARY_DIR}/halberd-windows.rc")
+    set_target_properties(halberd-exe-details PROPERTIES COMPILE_OPTIONS "" COMPILE_DEFINITIONS "")
+    target_sources(halberd-recomp PRIVATE $<TARGET_OBJECTS:halberd-exe-details>)
 endif()
 
 # ---------------------------------------------------------------- filters

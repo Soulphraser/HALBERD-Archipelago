@@ -14,8 +14,7 @@ computer; nothing from it is stored in or sent with HALBERD Archipelago.
 
 How to play
 -----------
-1. Start halberd-recomp (halberd-recomp.exe on Windows, HALBERD.app on a
-   Mac). In RecompLauncher, pick your ROM on the setup screen instead.
+1. Start HALBERD-Archipelago (HALBERD-Archipelago.exe on Windows). In RecompLauncher, pick your ROM on the setup screen instead.
 2. The first time, HALBERD Archipelago asks for your ROM and checks it. It
    keeps a copy in its data folder, so it only asks once.
 3. Keyboard: arrow keys = D-pad (this moves Kirby), X / C / Z = A / B / Z,

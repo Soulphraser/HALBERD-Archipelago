@@ -17,7 +17,7 @@ $ProgressPreference = 'SilentlyContinue'
 
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $Build = Join-Path $Repo 'recomp\build'
-$Exe = Join-Path $Build 'halberd-recomp.exe'
+$Exe = Join-Path $Build 'HALBERD-Archipelago.exe'
 $Stamp = Join-Path $Build 'oneclick-built-from.txt'
 
 function Say([string]$Message) {
@@ -60,19 +60,19 @@ function Minimize-Console {
     } catch { }
 }
 
-# Names the program addresses in crash-log lines ("halberd-recomp.exe+0x...")
-# with llvm-symbolizer (installed with clang) and the halberd-recomp.pdb the
+# Names the program addresses in crash-log lines ("HALBERD-Archipelago.exe+0x...")
+# with llvm-symbolizer (installed with clang) and the HALBERD-Archipelago.pdb the
 # build makes. Returns the lines to add to the report.
 function Get-SymbolLines([string[]]$LogLines) {
     $ErrorActionPreference = 'Continue'
     $addresses = @()
-    foreach ($m in [regex]::Matches(($LogLines -join "`n"), 'halberd-recomp\.exe\+0x([0-9a-fA-F]+)')) {
+    foreach ($m in [regex]::Matches(($LogLines -join "`n"), 'HALBERD-Archipelago\.exe\+0x([0-9a-fA-F]+)')) {
         $a = '0x' + $m.Groups[1].Value
         if ($addresses -notcontains $a) { $addresses += $a }
     }
     if ($addresses.Count -eq 0) { return @() }
     $pdb = [IO.Path]::ChangeExtension($Exe, '.pdb')
-    if (-not (Test-Path $pdb)) { return @('', '(no halberd-recomp.pdb: the program addresses above are not named)') }
+    if (-not (Test-Path $pdb)) { return @('', '(no HALBERD-Archipelago.pdb: the program addresses above are not named)') }
     $candidates = @()
     $clang = Get-Command clang-cl -ErrorAction SilentlyContinue
     if ($clang) { $candidates += (Join-Path (Split-Path $clang.Source) 'llvm-symbolizer.exe') }
@@ -93,7 +93,7 @@ function Get-SymbolLines([string[]]$LogLines) {
     foreach ($line in ($out + @(''))) {
         if ([string]::IsNullOrWhiteSpace([string]$line)) {
             if ($block.Count -gt 0 -and $i -lt $addresses.Count) {
-                $result += ('halberd-recomp.exe+{0}: {1}' -f $addresses[$i], ($block -join ' | '))
+                $result += ('HALBERD-Archipelago.exe+{0}: {1}' -f $addresses[$i], ($block -join ' | '))
                 $i++
             }
             $block = @()

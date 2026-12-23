@@ -11,7 +11,7 @@ randomizer built in. You need your own Kirby 64 (USA) ROM; it isn't included.
 
 ## Download
 
-- **Windows:** the `Windows-x64.zip`. Unzip it and run `halberd-recomp.exe`.
+- **Windows:** the `Windows-x64.zip`. Unzip it and run `HALBERD-Archipelago.exe`.
 - **Linux:** the `.AppImage` or the `.tar.xz`.
 
 ## What's in it

@@ -23,7 +23,7 @@
     }
   ],
   "start": {
-    "program": ["halberd-recomp.exe", "HALBERD.app", "halberd-recomp"],
+    "program": ["HALBERD-Archipelago.exe", "HALBERD.app", "HALBERD-Archipelago"],
     "args": ["--rom={input:game}", "--japanese-rom={input:japanese}"]
   },
   "saves": ["{data}/saves", "{data}/settings.toml"],

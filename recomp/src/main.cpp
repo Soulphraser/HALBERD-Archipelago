@@ -73,7 +73,7 @@ constexpr const char* kAppId = "halberd-recomp";
 
 void print_usage(FILE* out) {
     fprintf(out,
-"usage: halberd-recomp [options] [ROM | --rom ROM]\n"
+"usage: HALBERD-Archipelago [options] [ROM | --rom ROM]\n"
 "\n"
 "Statically recompiled Kirby 64 (US). Starts straight into the game.\n"
 "\n"
@@ -130,7 +130,7 @@ void print_usage(FILE* out) {
 }
 
 void print_version() {
-    fprintf(stdout, "halberd-recomp %s\n", halberd::kVersion);
+    fprintf(stdout, "HALBERD Archipelago %s\n", halberd::kVersion);
     fprintf(stdout, "  game code : recompiled from your ROM at start (N64Recomp live recompiler)\n");
     fprintf(stdout, "  audio ucode: %s\n", halberd::audio_microcode_description());
 }
@@ -622,7 +622,7 @@ bool write_and_open_crash_report(const char* what) {
     char when[64] = "?";
     std::strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", std::localtime(&now));
     fprintf(out, "HALBERD Archipelago crash report -- copy all of this into a bug report.\r\n\r\n");
-    fprintf(out, "halberd-recomp %s, %s\r\n%s\r\n\r\n--- halberd.log ---\r\n", halberd::kVersion, when, what);
+    fprintf(out, "HALBERD Archipelago %s, %s\r\n%s\r\n\r\n--- halberd.log ---\r\n", halberd::kVersion, when, what);
 #if defined(_WIN32)
     FILE* in = _wfopen(log.c_str(), L"rb");
 #else
@@ -874,7 +874,7 @@ void log_stack_scan(const CONTEXT* context) {
             if (!in_program_code(v)) {
                 continue;
             }
-            snprintf(where, sizeof(where), "halberd-recomp.exe+0x%llx",
+            snprintf(where, sizeof(where), "HALBERD-Archipelago.exe+0x%llx",
                      static_cast<unsigned long long>(v - reinterpret_cast<uintptr_t>(image)));
         }
         const int n = snprintf(line + len, sizeof(line) - len, "  [rsp+0x%llx] %s\n",

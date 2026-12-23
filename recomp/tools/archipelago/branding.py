@@ -6,7 +6,7 @@
 usage: branding.py DynaPuff-Bold.ttf HALBERD-logo.png HALBERD-icon.png
 
 Writes assets/halberd-archipelago-logo.png, assets/halberd-archipelago-icon.png,
-dist/halberd-recomp.png and src/app_icon_pixels.hpp. Needs Pillow, numpy, scipy.
+dist/halberd-recomp.png, dist/halberd-archipelago.ico and src/app_icon_pixels.hpp. Needs Pillow, numpy, scipy.
 """
 import math
 import pathlib
@@ -127,6 +127,8 @@ def main():
     icon.save(ROOT / "assets/halberd-archipelago-icon.png")
     dist = ROOT / "recomp/dist/halberd-recomp.png"
     icon.resize(Image.open(dist).size, Image.LANCZOS).save(dist)
+
+    icon.save(ROOT / "recomp/dist/halberd-archipelago.ico", sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)])
 
     px = np.asarray(icon.resize((64, 64), Image.LANCZOS)).reshape(-1, 4)
     words = ["0x%02X%02X%02X%02X" % (a, r, g, b) for r, g, b, a in px.tolist()]

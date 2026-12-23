@@ -135,8 +135,8 @@ def files(tag, artifacts, out, macos="with"):
 
     if macos != "add":
         win = artifacts / "HALBERD-Windows-x64"
-        if not (win / "halberd-recomp.exe").is_file():
-            die("no halberd-recomp.exe in %s" % win)
+        if not (win / "HALBERD-Archipelago.exe").is_file():
+            die("no HALBERD-Archipelago.exe in %s" % win)
         target = out / ("HALBERD-%s-Windows-x64.zip" % tag)
         with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
             for p in sorted(win.rglob("*")):

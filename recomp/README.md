@@ -29,7 +29,7 @@ main folder install the build tools, build HALBERD and start it. To build by han
 sudo apt install cmake ninja-build clang lld python3 curl git \
      libsdl2-dev libvulkan-dev libgtk-3-dev libx11-dev libxrandr-dev
 recomp/build.sh
-recomp/build/halberd-recomp /path/to/your/kirby64.z64
+recomp/build/HALBERD-Archipelago /path/to/your/kirby64.z64
 ```
 
 `cmake --install recomp/build --prefix ~/.local` installs it with a desktop entry.
@@ -53,7 +53,7 @@ Xcode 26 also needs `xcodebuild -downloadComponent MetalToolchain`.
 
 ## Running
 
-    halberd-recomp [options] [ROM]
+    HALBERD-Archipelago [options] [ROM]
 
 | Option | |
 |---|---|
@@ -187,7 +187,7 @@ On Linux without a screen or graphics card, use Xvfb and Mesa's lavapipe:
 Xvfb :99 -screen 0 1280x1024x24 &
 export DISPLAY=:99 SDL_AUDIODRIVER=dummy
 export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json
-recomp/build/halberd-recomp --renderer-test=4
+recomp/build/HALBERD-Archipelago --renderer-test=4
 ```
 
 ## Making a release

@@ -53,7 +53,7 @@
 Get it from the [Releases page](https://github.com/Soulphraser/HALBERD-Archipelago/releases): the
 newest **test release**, or a **pre-release** for the very latest build.
 
-- **Windows:** `HALBERD-Archipelago-…-Windows-x64.zip`. Unzip it anywhere and run `halberd-recomp.exe`.
+- **Windows:** `HALBERD-Archipelago-…-Windows-x64.zip`. Unzip it anywhere and run `HALBERD-Archipelago.exe`.
 - **Linux:** the `.AppImage` (make it executable and run it), or the `.tar.xz`.
 
 The first time it starts, pick your Kirby 64 ROM: the USA version, as a `.z64`, `.v64` or `.n64`
@@ -275,7 +275,7 @@ sudo apt install cmake ninja-build clang lld python3 git \
      libsdl2-dev libvulkan-dev libgtk-3-dev libx11-dev libxrandr-dev
 git clone https://github.com/Soulphraser/HALBERD-Archipelago && cd HALBERD-Archipelago
 recomp/build.sh
-recomp/build/halberd-recomp /path/to/your/kirby64.z64
+recomp/build/HALBERD-Archipelago /path/to/your/kirby64.z64
 ```
 
 Windows and macOS instructions are in [`recomp/README.md`](recomp/README.md) under "Other

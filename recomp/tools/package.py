@@ -6,8 +6,8 @@
   recomp/tools/package.py --build-dir recomp/build [--out DIR] [--appimage]
 
 Writes, into --out (default recomp/gen/dist):
-  Windows  HALBERD-v<ver>-Windows-x64.zip       halberd-recomp.exe + DLLs
-  Linux    HALBERD-v<ver>-Linux-x64.tar.xz      halberd-recomp + lib/libSDL2
+  Windows  HALBERD-v<ver>-Windows-x64.zip       HALBERD-Archipelago.exe + DLLs
+  Linux    HALBERD-v<ver>-Linux-x64.tar.xz      HALBERD-Archipelago + lib/libSDL2
            HALBERD-v<ver>-Linux-x64.AppImage    (--appimage) the same folder
   macOS    HALBERD-v<ver>-macOS-arm64.zip       HALBERD.app
 each with recomplauncher.json (RecompLauncher's manifest), README.txt,
@@ -62,7 +62,7 @@ APPRUN = """#!/bin/sh
 # HALBERD: starts the program in this folder (an AppImage's mount, or the
 # folder it was unpacked to), with the arguments given.
 here=$(dirname "$(readlink -f "$0")")
-exec "$here/halberd-recomp" "$@"
+exec "$here/HALBERD-Archipelago" "$@"
 """
 
 
@@ -285,7 +285,7 @@ def main():
 
     build_dir = Path(a.build_dir).resolve()
     sysname = system()
-    exe_name = "halberd-recomp.exe" if sysname == "Windows" else "halberd-recomp"
+    exe_name = {"Windows": "HALBERD-Archipelago.exe", "macOS": "halberd-recomp"}.get(sysname, "HALBERD-Archipelago")
     binary = build_dir / exe_name
     if not binary.exists():
         die("no %s in %s" % (exe_name, build_dir))

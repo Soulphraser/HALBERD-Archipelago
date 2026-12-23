@@ -54,7 +54,7 @@ jobs:
           ver=$(sed -n 's/.*kVersion = "\(.*\)";.*/\1/p' recomp/src/halberd.hpp)
           name="HALBERD-Archipelago-$ver-build$RUN"
           win=artifacts/HALBERD-Windows-x64
-          test -f "$win/halberd-recomp.exe"
+          test -f "$win/HALBERD-Archipelago.exe"
           (cd "$win" && zip -qr9 "$GITHUB_WORKSPACE/release/$name-Windows-x64.zip" .)
           for f in artifacts/HALBERD-Linux-x64/*.tar.xz; do
             cp "$f" "release/$name-Linux-x64.tar.xz"
@@ -93,7 +93,7 @@ jobs:
             echo
             echo "> $msg"
             echo
-            echo "Windows: download the Windows-x64 zip, unzip it, run halberd-recomp.exe and pick your own Kirby 64 (USA) ROM."
+            echo "Windows: download the Windows-x64 zip, unzip it, run HALBERD-Archipelago.exe and pick your own Kirby 64 (USA) ROM."
             echo "Linux: the AppImage or the tar.xz."
           } > notes.md
           gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true

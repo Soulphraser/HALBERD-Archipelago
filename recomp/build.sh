@@ -9,7 +9,7 @@
 #    third_party/librashader-lib (tools/librashader.sh: built from source on
 #    Linux, a few minutes the first time; downloaded on macOS). If that
 #    fails, HALBERD is built without shader filters;
-# 3. configures and builds recomp/build/halberd-recomp.
+# 3. configures and builds recomp/build/HALBERD-Archipelago.
 #
 # No ROM is needed to build: the program recompiles the game from the ROM
 # it is given when it starts.
@@ -50,5 +50,5 @@ cmake -S "$HERE" -B "$BUILD" -G Ninja \
 ninja -C "$BUILD" -j"$JOBS" halberd-recomp
 
 echo
-echo "built $BUILD/halberd-recomp"
-echo "run:  $BUILD/halberd-recomp /path/to/your/kirby64.z64   (or with no argument: it asks)"
+echo "built $BUILD/HALBERD-Archipelago"
+echo "run:  $BUILD/HALBERD-Archipelago /path/to/your/kirby64.z64   (or with no argument: it asks)"

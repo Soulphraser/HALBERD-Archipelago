@@ -80,7 +80,7 @@ cmake -S "$RECOMP" -B "$BUILD" -G Ninja \
 
 step "build"
 ninja -C "$BUILD" halberd-recomp
-BIN=$BUILD/halberd-recomp
+BIN=$BUILD/HALBERD-Archipelago
 
 step "--version"
 "$BIN" --version | tee "$WORK/version.txt"
@@ -151,7 +151,7 @@ cmp -s "$WORK/bad.toml" "$WORK/bad.orig" || fail "the broken settings file was r
 
 step "cmake --install"
 cmake --install "$BUILD" --prefix "$WORK/prefix"
-for f in bin/halberd-recomp share/doc/halberd-recomp/README.md share/doc/halberd-recomp/COPYING \
+for f in bin/HALBERD-Archipelago share/doc/halberd-recomp/README.md share/doc/halberd-recomp/COPYING \
          share/doc/halberd-recomp/licenses/rt64.txt share/doc/halberd-recomp/licenses/DynaPuff.txt share/doc/halberd-recomp/licenses/N64ModernRuntime.txt \
          $(included_mods share/halberd-recomp/mods/) share/halberd-recomp/cheats/crystals.toml share/halberd-recomp/filters/texture/scalefx.slangp share/halberd-recomp/filters/screen/crt-lottes.slangp \
          ${LIBRASHADER:+share/doc/halberd-recomp/licenses/librashader.txt lib/halberd-recomp/librashader.so} \
@@ -160,7 +160,7 @@ for f in bin/halberd-recomp share/doc/halberd-recomp/README.md share/doc/halberd
 done
 [ -z "$(find "$WORK/prefix" -name '*.h' -o -name '*.a' -o -name '*.cmake' | head -1)" ] \
   || fail "dependency files leaked into the install"
-"$WORK/prefix/bin/halberd-recomp" --version >/dev/null || fail "installed binary does not run"
+"$WORK/prefix/bin/HALBERD-Archipelago" --version >/dev/null || fail "installed binary does not run"
 
 step "portable package (tools/package.py)"
 APPIMAGE_CHECK=${HALBERD_CI_APPIMAGE:-}
@@ -171,22 +171,22 @@ fi
 python3 "$RECOMP/tools/package.py" --build-dir "$BUILD" --out "$WORK/pkg" "${appimage_flag[@]}"
 pkg=$(ls "$WORK"/pkg/HALBERD-v*-Linux-*.tar.xz)
 mkdir "$WORK/pkgx" && tar -xJf "$pkg" -C "$WORK/pkgx"
-for f in halberd-recomp lib/libSDL2-2.0.so.0 recomplauncher.json README.txt COPYING licenses/rt64.txt \
+for f in HALBERD-Archipelago lib/libSDL2-2.0.so.0 recomplauncher.json README.txt COPYING licenses/rt64.txt \
          $(included_mods mods/) cheats/crystals.toml filters/texture/scalefx.slangp filters/screen/crt-lottes.slangp filters/LICENSES.txt ${LIBRASHADER:+lib/librashader.so licenses/librashader.txt}; do
   [ -e "$WORK/pkgx/$f" ] || fail "not in the package: $f"
 done
 python3 - "$WORK/pkgx/recomplauncher.json" <<'PYEOF' || fail "recomplauncher.json is wrong"
 import json, sys
 m = json.load(open(sys.argv[1]))
-assert m["format"] == 1 and "halberd-recomp" in m["start"]["program"], m
+assert m["format"] == 1 and "HALBERD-Archipelago" in m["start"]["program"], m
 assert m["start"]["args"] == ["--rom={input:game}", "--japanese-rom={input:japanese}"] and [i["id"] for i in m["inputs"]] == ["game", "japanese"], m
 PYEOF
-ldd "$WORK/pkgx/halberd-recomp" > "$WORK/pkgldd.txt"
+ldd "$WORK/pkgx/HALBERD-Archipelago" > "$WORK/pkgldd.txt"
 grep -q "$WORK/pkgx/lib/libSDL2-2.0.so.0" "$WORK/pkgldd.txt" \
   || fail "the packaged program does not load its bundled SDL2"
-"$WORK/pkgx/halberd-recomp" --version > "$WORK/pkgver.txt" || fail "packaged binary does not run"
+"$WORK/pkgx/HALBERD-Archipelago" --version > "$WORK/pkgver.txt" || fail "packaged binary does not run"
 if [ -n "$LIBRASHADER" ]; then
-"$WORK/pkgx/halberd-recomp" --check-filters --data-dir "$WORK/pkg-filters-data" > "$WORK/pkgfilters.txt" 2>&1 \
+"$WORK/pkgx/HALBERD-Archipelago" --check-filters --data-dir "$WORK/pkg-filters-data" > "$WORK/pkgfilters.txt" 2>&1 \
   || { cat "$WORK/pkgfilters.txt"; fail "the packaged program's --check-filters failed"; }
 grep -q "librashader from $WORK/pkgx/lib/librashader.so" "$WORK/pkgfilters.txt" \
   || { cat "$WORK/pkgfilters.txt"; fail "the packaged program did not load its bundled librashader"; }
