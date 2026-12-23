@@ -265,7 +265,7 @@ void state_init(const std::filesystem::path& data_dir) {
                     write_json(seed_path(seed.key), json{{"slot_data", seed.slot_data}, {"order", json::array()}});
                 }
                 std::filesystem::create_directories(g_dir / "spoilers", ec);
-                std::ofstream(g_dir / "spoilers" / (seed.key + ".txt"), std::ios::binary) << seed.spoiler;
+                std::ofstream(g_dir / "spoilers" / spoiler_name(seed.key), std::ios::binary) << seed.spoiler;
                 g_config.mode = Mode::Randomizer;
                 g_config.rando_key = seed.key;
                 g_config.rando_seed = text;

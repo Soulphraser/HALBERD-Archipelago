@@ -22,9 +22,22 @@
 > [!NOTE]
 > **This is the Archipelago edition of HALBERD.** It adds Archipelago and a randomizer on top of
 > HALBERD. **If you just want to play Kirby 64 normally, use the original HALBERD by JR3DFUL:
-> <https://github.com/JR3DFUL/HALBERD>.** This fork follows its releases (it's on HALBERD 0.3.1
+> <https://github.com/JR3DFUL/HALBERD>.** This fork follows its releases (it's on HALBERD 0.3.2
 > now) and can still play the normal game, but the original is where HALBERD itself is made.
 > Please report problems with the normal game there, and Archipelago or randomizer problems here.
+
+<table>
+  <tr>
+    <td width="50%"><a href="assets/screenshots/piggyback-mine-cart.jpg"><img alt="Four Kirbys riding on each other in a mine cart, among glowing crystals" src="assets/screenshots/piggyback-mine-cart.jpg"></a></td>
+    <td width="50%"><a href="assets/screenshots/kirby-forest.jpg"><img alt="Kirby walking through an autumn forest" src="assets/screenshots/kirby-forest.jpg"></a></td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="assets/screenshots/abilities-water.jpg"><img alt="Four Kirbys using their abilities by reflecting water" src="assets/screenshots/abilities-water.jpg"></a></td>
+    <td width="50%"><a href="assets/screenshots/piggyback-beach.jpg"><img alt="A Kirby flying over the beach with two others on its head" src="assets/screenshots/piggyback-beach.jpg"></a></td>
+  </tr>
+</table>
+
+<p align="center">Up to 4 Player Co-Op, with path tracing, bloom, depth of field and motion blur.</p>
 
 > [!IMPORTANT]
 > The game isn't included. You need a legal dump of **Kirby 64: The Crystal Shards (USA)** from a
@@ -150,7 +163,7 @@ Pick **Normal** under Mode to go back to the regular game and your regular saves
 | Fullscreen    | F11 or Alt+Enter |                  |
 | Quit          | Ctrl+Q           |                  |
 
-All N64 buttons can be remapped in Esc > Controls. Up to four controllers are supported.
+Esc > Controls has a page for each of the four players: keyboard or controller, and their own buttons.
 The menu's tabs: **AP** (Archipelago and randomizer), **YAML**, Display, Mods, Cheats, Controls, General.
 
 ## Features
@@ -159,11 +172,21 @@ The menu's tabs: **AP** (Archipelago and randomizer), **YAML**, Display, Mods, C
   (interpolated), texture filtering, FPS counter, 2D texture filters (xBRZ, ScaleFX) and
   screen filters (CRT, LCD, ScaleFX, xBRZ) from RetroArch slang presets; add your own in
   the data folder's `filters/texture` and `filters/screen`.
-- **Mods:** Back to Main Menu, Boss Battles Extended, Co-Op, Crystal Tracker and Kirby Tweaks are
-  included; add others to the `mods` folder ([making one](docs/mod-template)).
+- **Effects:** ambient occlusion, bloom, depth of field, and motion blur.
+- **Path tracing (experimental):** sun and sky shadows, bounced light, light from stars, flames, lava and
+  lamps, and reflections on water, ice and crystals, on any GPU.
+- **Japanese version:** its title, text, HUD and rice ball in the USA game, from your own
+  Japanese ROM (Esc > General).
+- **Mods:** Back to Main Menu, Boss Battles Extended, Co-Op, Crystal Tracker, Kirby Colors and
+  Kirby Tweaks are included; add others, or `.bps` ROM hacks, to the `mods` folder
+  ([making one](docs/mod-template)).
+- **Asset packs:** textures, pictures, models, music, sounds, and lighting for path tracing; switch
+  them on and put them in order in Esc > Assets. **Dump Assets** there saves the game's own, to
+  [make a pack](recomp/README.md#asset-packs) from.
 - **Cheats:** infinite health, lives and flight, any power, all stages and more; or paste
   GameShark codes for the USA version in Esc > Cheats.
-- **Audio and controls:** volume, button remapping, stick deadzone, rumble.
+- **Audio and controls:** volume; keyboard and controller switched on for each player, button remapping
+  with the names on Xbox, PlayStation and Switch controllers, stick deadzone, rumble.
 - **General:** portable mode, and an option to pause the game while the menu is open.
 - **RecompLauncher support:** setup, settings on the game page, save backups, logs in crash
   reports, fullscreen in Big Picture mode, and

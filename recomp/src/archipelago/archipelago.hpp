@@ -214,6 +214,8 @@ struct RandoSeed {
     nlohmann::json slot_data;   // as the APWorld's, plus "rando_placements" and "halberd_consumables"
     std::string spoiler;        // the spoiler log
 };
+// "YYYY-MM-DD HH-MM-SS <key>.txt", local time now.
+std::string spoiler_name(const std::string& key);
 bool rando_generate(const std::string& seed_text, const RandoOptions& options, RandoSeed& out, std::string& why);
 std::string rando_random_seed_text();
 // The randomizer part of the Archipelago page.

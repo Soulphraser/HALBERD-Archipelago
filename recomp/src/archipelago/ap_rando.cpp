@@ -22,6 +22,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <fstream>
 #include <map>
 #include <memory>
@@ -678,6 +679,21 @@ bool rando_generate(const std::string& seed_text, const RandoOptions& options, R
 
 // ------------------------------------------------------------ the menu
 
+// A spoiler log's file name: local date and time first (so they sort by when
+// they were made), then the seed's key.
+std::string spoiler_name(const std::string& key) {
+    const std::time_t now = std::time(nullptr);
+    std::tm t{};
+#ifdef _WIN32
+    localtime_s(&t, &now);
+#else
+    localtime_r(&now, &t);
+#endif
+    char when[32];
+    std::strftime(when, sizeof(when), "%Y-%m-%d %H-%M-%S", &t);
+    return std::string(when) + " " + key + ".txt";
+}
+
 namespace {
 
 struct Page {
@@ -839,7 +855,7 @@ void rando_menu_section() {
             std::snprintf(g_page.seed, sizeof(g_page.seed), "%s", c.rando_seed.c_str());
         }
         if (rando_generate(c.rando_seed, c.rando, seed, why) && write_seed_file(seed)) {
-            const std::filesystem::path p = spoiler_dir() / (seed.key + ".txt");
+            const std::filesystem::path p = spoiler_dir() / spoiler_name(seed.key);
             write_text(p, seed.spoiler);
             g_page.spoiler_path = p.string();
             c.mode = Mode::Randomizer;
@@ -869,7 +885,7 @@ void rando_menu_section() {
         }
         if (!ok) ok = rando_generate(c.rando_seed, c.rando, seed, why);
         if (ok) {
-            const std::filesystem::path p = spoiler_dir() / (seed.key + ".txt");
+            const std::filesystem::path p = spoiler_dir() / spoiler_name(seed.key);
             if (write_text(p, seed.spoiler)) {
                 g_page.spoiler_path = p.string();
                 g_page.message = "Spoiler log saved.";
