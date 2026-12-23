@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Soulphraser/HALBERD-Archipelago/releases"><img alt="Releases" src="https://img.shields.io/github/v/release/Soulphraser/HALBERD-Archipelago?include_prereleases&label=pre-release"></a>
+  <a href="https://github.com/Soulphraser/HALBERD-Archipelago/releases"><img alt="Releases" src="https://img.shields.io/github/v/release/Soulphraser/HALBERD-Archipelago?include_prereleases&label=release"></a>
   <a href="COPYING"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-ff8fba">
 </p>
@@ -46,8 +46,12 @@
 
 ## Download
 
-Get the newest build from the [Releases page](https://github.com/Soulphraser/HALBERD-Archipelago/releases).
-Every build is published there as a **pre-release**:
+> [!WARNING]
+> **HALBERD-Archipelago is still being tested, and not everything has been checked.** Expect bugs, and
+> please report them in [Issues](https://github.com/Soulphraser/HALBERD-Archipelago/issues).
+
+Get it from the [Releases page](https://github.com/Soulphraser/HALBERD-Archipelago/releases): the
+newest **test release**, or a **pre-release** for the very latest build.
 
 - **Windows:** `HALBERD-Archipelago-…-Windows-x64.zip`. Unzip it anywhere and run `halberd-recomp.exe`.
 - **Linux:** the `.AppImage` (make it executable and run it), or the `.tar.xz`.
@@ -76,7 +80,7 @@ seeds it generates.
 1. Start HALBERD-Archipelago and press **Esc**, then go to the **YAML** tab.
 2. Type your **Player name**. This is your slot name in the room, so it must be different from
    everyone else's (max 16 characters).
-3. Choose your options: goal, how many Crystal Shards, stage shuffle, boss shuffle, consumables,
+3. Choose your options (hover one to see what it does): goal, how many Crystal Shards, stage shuffle, boss shuffle, consumables,
    Kirby's color, DeathLink and so on.
 4. Changed too much? **Reset to defaults** puts every option back (your name stays).
 5. Press **Save YAML**, then **Open folder** to find the file (`<your name>.yaml`).

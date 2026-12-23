@@ -17,6 +17,7 @@
 //                  spoiler log.
 //   ap_data.inc    tables generated from the APWorld (locations, rules,
 //                  consumables, Kirby's colors).
+//   ap_kirby.cpp   pictures of Kirby in each color, for the menu.
 //   ap_tracker.cpp the tracker window (a second copy of the program, --tracker).
 //   ap_client.cpp  the server connection.
 
@@ -25,6 +26,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -254,6 +256,19 @@ int consumable_kind(int64_t location);  // 3 1-Up, 4 food, 5 star, else 0
 // Kirby's color from slot data, into the ROM (librecomp's copy) at boot.
 void apply_flavor(const nlohmann::json& slot_data);
 const char* flavor_name(int index, int& preset_id);  // the randomizer's list; nullptr past its end
+
+const uint32_t* flavor_colors(int preset_id);  // its 17 (0xRRGGBB); nullptr: the usual pink
+int flavor_id(const std::string& name);         // "blue_poppy" (any case) -> its number; 0 default, -1 random
+
+// ------------------------------------------------------------ ap_kirby.cpp
+
+// Kirby in a preset's colors, drawn from the ROM's own model (0 the usual
+// pink, -1 random: one after another).
+void draw_kirby(int preset, float x, float y, float size);
+void kirby_pictures_prepare();  // before the ROM's Kirby is recolored
+std::string flavor_title(const std::string& name);
+// A list of colors with those pictures; entry(i, preset) names one.
+bool flavor_combo(const char* id, int& index, int count, const std::function<const char*(int, int&)>& entry);
 
 // ------------------------------------------------------------ ap_tracker.cpp
 

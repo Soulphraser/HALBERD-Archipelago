@@ -143,10 +143,27 @@ void save_yaml() {
     fflush(stdout);
 }
 
+// An option's name, and its help over the name or its control (the item drawn
+// before the next label, or before last_help()).
+const char* g_help = nullptr;
+void show_help(const char* text) {
+    if (text == nullptr || !ImGui::IsItemHovered() || !ImGui::BeginTooltip()) return;
+    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
+    ImGui::TextUnformatted(text);
+    ImGui::PopTextWrapPos();
+    ImGui::EndTooltip();
+}
+void last_help() {
+    show_help(g_help);
+    g_help = nullptr;
+}
+
 void label(const char* text, const char* help = nullptr) {
+    last_help();
+    g_help = help;
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(text);
-    if (help && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", help);
+    show_help(help);
     ImGui::SameLine(ImGui::GetFontSize() * 12.0f);
     ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 0.5f);
 }
@@ -203,14 +220,18 @@ void yaml_page() {
     ImGui::Checkbox("Food", &y.consumables[1]);
     ImGui::SameLine();
     ImGui::Checkbox("Stars", &y.consumables[2]);
-    label("Kirby's color", "kirby_flavor_preset");
-    combo("##y_flavor", y.flavor, kFlavors, kFlavorCount);
+    label("Kirby's color", "The color Kirby has in the game. Only for looks. Random: a surprise.");
+    flavor_combo("##y_flavor", y.flavor, kFlavorCount, [](int i, int& preset) {
+        preset = flavor_id(kFlavors[i]);
+        return kFlavors[i];
+    });
     label("DeathLink", "When Kirby falls, everyone with DeathLink falls too (and the other way round).");
     ImGui::Checkbox("##y_dl", &y.death_link);
     label("Progression balancing", "How early important items tend to come (0 off, 50 normal, 99 most).");
     ImGui::SliderInt("##y_pb", &y.progression_balancing, 0, 99);
-    label("Accessibility");
+    label("Accessibility", "Full: everything can be reached. Minimal: only what beating the goal needs is sure to be.");
     combo("##y_acc", y.accessibility, kAccessibilityText, 2);
+    last_help();
 
     ImGui::Spacing();
     if (ImGui::Button("Save YAML")) save_yaml();

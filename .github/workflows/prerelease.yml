@@ -4,6 +4,10 @@
 # build-<run number> on the commit that was built; only the newest 10 of
 # these pre-releases are kept.
 #
+# A commit whose message has a line "Release: <tag>" becomes a normal release
+# instead, with that tag and RELEASE_NOTES.md (its first line the title); it
+# is kept.
+#
 # The ROM is never part of a build (HALBERD recompiles the game from the ROM
 # the player chooses when it starts).
 
@@ -74,6 +78,14 @@ jobs:
       - name: Create the pre-release
         run: |
           set -euo pipefail
+          want=$(git log -1 --format=%B "$SHA" | sed -n 's/^Release: *\([A-Za-z0-9._-]*\) *$/\1/p' | head -n 1)
+          if [ -n "$want" ]; then
+            sed -n '1s/^# *//p' RELEASE_NOTES.md > title.txt
+            tail -n +2 RELEASE_NOTES.md > notes.md
+            gh release create "$want" release/* --latest --target "$SHA" \
+              --title "$(cat title.txt)" --notes-file notes.md
+            exit 0
+          fi
           tag="build-$RUN"
           msg=$(git log -1 --format=%s "$SHA")
           {

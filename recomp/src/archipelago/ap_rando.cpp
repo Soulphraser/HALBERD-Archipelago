@@ -520,7 +520,25 @@ const char* flavor_name(int index, int& preset_id) {
     return kFlavorPresets[i].name;
 }
 
+const uint32_t* flavor_colors(int preset_id) {
+    for (const FlavorPreset& p : kFlavorPresets) {
+        if (p.id == preset_id) return p.colors;
+    }
+    return nullptr;
+}
+
+int flavor_id(const std::string& name) {
+    std::string n = name;
+    for (char& c : n) c = static_cast<char>(c >= 'A' && c <= 'Z' ? c + 32 : c);
+    if (n == "random") return -1;
+    for (const FlavorPreset& p : kFlavorPresets) {
+        if (n == p.name) return p.id;
+    }
+    return 0;
+}
+
 void apply_flavor(const nlohmann::json& sd) {
+    kirby_pictures_prepare();
     if (!sd.is_object()) return;
     uint32_t colors[17] = {};
     bool have = false;
@@ -811,21 +829,41 @@ void open_folder(const std::filesystem::path& dir) {
     SDL_OpenURL(url.c_str());
 }
 
-bool slider(const char* label, int* v, int lo, int hi, const char* fmt) {
+// What an option does, over its name and its control.
+void help(bool over_name, const char* text) {
+    if (over_name || ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+        if (ImGui::BeginTooltip()) {
+            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
+            ImGui::TextUnformatted(text);
+            ImGui::PopTextWrapPos();
+            ImGui::EndTooltip();
+        }
+    }
+}
+
+bool slider(const char* label, int* v, int lo, int hi, const char* fmt, const char* what) {
+    ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(label);
+    const bool over = ImGui::IsItemHovered();
     ImGui::SameLine(ImGui::GetFontSize() * 12.0f);
     ImGui::SetNextItemWidth(-1);
     std::string id = std::string("##") + label;
-    return ImGui::SliderInt(id.c_str(), v, lo, hi, fmt);
+    const bool changed = ImGui::SliderInt(id.c_str(), v, lo, hi, fmt);
+    help(over, what);
+    return changed;
 }
 
-bool combo_box(const char* label, int* v, const char* const* items, int count) {
+bool combo_box(const char* label, int* v, const char* const* items, int count, const char* what) {
+    ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(label);
+    const bool over = ImGui::IsItemHovered();
     ImGui::SameLine(ImGui::GetFontSize() * 12.0f);
     ImGui::SetNextItemWidth(-1);
     std::string id = std::string("##") + label;
     bool changed = false;
-    if (ImGui::BeginCombo(id.c_str(), items[*v])) {
+    const bool open = ImGui::BeginCombo(id.c_str(), items[*v]);
+    if (!open) help(over, what);
+    if (open) {
         for (int i = 0; i < count; i++) {
             if (ImGui::Selectable(items[i], *v == i)) {
                 *v = i;
@@ -856,6 +894,7 @@ void rando_menu_section() {
         c.rando_seed = g_page.seed;
         changed = true;
     }
+    help(false, "The seed's name. Leave it empty to get a random one.");
     ImGui::SameLine();
     if (ImGui::Button("Random", ImVec2(-1, 0))) {
         const std::string t = rando_random_seed_text();
@@ -865,20 +904,37 @@ void rando_menu_section() {
     }
 
     ImGui::SeparatorText("Options");
-    changed |= combo_box("Goal", &o.goal_speed, kGoalText, 2);
-    changed |= combo_box("Stage shuffle", &o.stage_shuffle, kStageShuffleText, 3);
-    changed |= combo_box("Boss shuffle", &o.boss_shuffle, kBossShuffleText, 4);
+    changed |= combo_box("Goal", &o.goal_speed, kGoalText, 2,
+                         "Normal: Dark Star opens after all 6 bosses. Fast: as soon as you have the shards and friends. "
+                         "Either way you finish by beating Zero-Two.");
+    changed |= combo_box("Stage shuffle", &o.stage_shuffle, kStageShuffleText, 3,
+                         "Which stage each spot on the planet maps leads to: the usual ones, mixed within each planet, or "
+                         "mixed across all planets.");
+    changed |= combo_box("Boss shuffle", &o.boss_shuffle, kBossShuffleText, 4,
+                         "Which boss waits at the end of each planet. Shuffled: each boss once. Full: any boss, repeats too. "
+                         "Singularity: the same boss on every planet.");
     changed |= ImGui::Checkbox("Split Power Combos (each combo is an item of its own)", &o.split_power_combos);
+    help(false, "On: you can only make a Power Combo once you've found its own item, and one of its two abilities. "
+                "Off: a combo works as soon as you have both of its abilities.");
     changed |= ImGui::Checkbox("Random boss requirements", &o.boss_requirement_random);
-    changed |= slider("Crystal Shards", &o.max_crystals, 5, 72, "%d in the pool");
-    changed |= slider("Needed", &o.required_crystals, 1, 90, "%d%% of them");
-    changed |= slider("Filler", &o.filler_percentage, 0, 100, "%d%% of the rest");
+    help(false, "On: each boss needs a random number of Crystal Shards, up to its planet's share. "
+                "Off: the numbers go up evenly from planet to planet.");
+    changed |= slider("Crystal Shards", &o.max_crystals, 5, 72, "%d in the pool",
+                      "How many Crystal Shards are hidden in the seed (5 to 72).");
+    changed |= slider("Needed", &o.required_crystals, 1, 90, "%d%% of them",
+                      "The share of those shards you need for Ripple Star's boss and Dark Star. Higher is a longer game.");
+    changed |= slider("Filler", &o.filler_percentage, 0, 100, "%d%% of the rest",
+                      "The shards you don't need: this share of them becomes 1-Ups, food and candy instead.");
     ImGui::TextUnformatted("Checks on consumables:");
+    help(false, "Pickups that hold an item of the seed too, for more to find.");
     changed |= ImGui::Checkbox("1-Ups", &o.consumables[0]);
+    help(false, "Every 1-Up in the stages holds an item.");
     ImGui::SameLine();
     changed |= ImGui::Checkbox("Food", &o.consumables[1]);
+    help(false, "Every Maxim Tomato and other food in the stages holds an item.");
     ImGui::SameLine();
     changed |= ImGui::Checkbox("Stars", &o.consumables[2]);
+    help(false, "Every small star in the stages holds an item. There are hundreds: a much longer game.");
     {
         int index = 0, id = 0;
         for (int i = 0;; i++) {
@@ -886,21 +942,17 @@ void rando_menu_section() {
             if (!n) break;
             if (id == o.flavor) index = i;
         }
+        int count = 0;
+        for (int unused = 0; flavor_name(count, unused) != nullptr;) count++;
+        ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted("Kirby's color");
+        const bool over = ImGui::IsItemHovered();
         ImGui::SameLine(ImGui::GetFontSize() * 12.0f);
-        ImGui::SetNextItemWidth(-1);
-        const char* shown = flavor_name(index, id);
-        if (ImGui::BeginCombo("##rando_flavor", shown)) {
-            for (int i = 0;; i++) {
-                const char* n = flavor_name(i, id);
-                if (!n) break;
-                if (ImGui::Selectable(n, i == index)) {
-                    o.flavor = id;
-                    changed = true;
-                }
-            }
-            ImGui::EndCombo();
+        if (flavor_combo("##rando_flavor", index, count, [](int i, int& preset) { return flavor_name(i, preset); })) {
+            flavor_name(index, o.flavor);
+            changed = true;
         }
+        help(over, "The color Kirby has in the game. Only for looks. Random picks one for the seed.");
     }
     {
         static RandoOptions before;
