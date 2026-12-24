@@ -1,10 +1,4 @@
-# HALBERD Archipelago test release 1 (HALBERD 0.3.2)
-
-> [!WARNING]
-> **This release is for testing. Not everything in it has been checked yet**, so expect bugs, and
-> don't rely on it for an important multiworld. Found a problem? Please
-> [open an issue](https://github.com/Soulphraser/HALBERD-Archipelago/issues) and say what you were
-> doing, whether it was Archipelago or the randomizer, and attach `halberd.log`.
+# HALBERD Archipelago 0.3.2
 
 Kirby 64: The Crystal Shards on PC, with [Archipelago](https://archipelago.gg) and an offline
 randomizer built in. You need your own Kirby 64 (USA) ROM; it isn't included.
@@ -13,6 +7,9 @@ randomizer built in. You need your own Kirby 64 (USA) ROM; it isn't included.
 
 - **Windows:** the `Windows-x64.zip`. Unzip it and run `HALBERD-Archipelago.exe`.
 - **Linux:** the `.AppImage` or the `.tar.xz`.
+
+Coming from test release 1? The program used to be called `halberd-recomp`. Unzip this into a new
+folder and make new shortcuts; your saves and settings carry over by themselves.
 
 ## What's in it
 
@@ -23,14 +20,22 @@ randomizer built in. You need your own Kirby 64 (USA) ROM; it isn't included.
 - **YAML page:** makes your options file. It and the randomizer have help on every option, a picture
   of Kirby in each color, and a button that resets everything to the defaults.
 - **Items in the game look like what they hold.**
+- **New since test release 1:** the HALBERD Archipelago name, logo and icon.
 - Everything new in HALBERD 0.3.2.
 
-## Not checked, or only a little
+## Good to know
+
+> [!NOTE]
+> **Not everything has been checked yet, so you may run into bugs.** If you do, please
+> [open an issue](https://github.com/Soulphraser/HALBERD-Archipelago/issues): say what you were
+> doing, whether it was Archipelago or the randomizer, and attach `halberd.log`.
+
+Not checked, or only a little:
 
 - Playing a whole seed from start to goal.
 - The scenes where Waddle Dee, Adeleine and King Dedede only help once you have them.
 - Picking up 1-Ups, food and stars as checks.
-- The new tracker window on Windows.
+- The tracker window on Windows.
 - Long multiworlds with many players.
 
 The [README](https://github.com/Soulphraser/HALBERD-Archipelago#readme) has step-by-step

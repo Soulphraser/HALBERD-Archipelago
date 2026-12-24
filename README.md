@@ -46,12 +46,12 @@
 
 ## Download
 
-> [!WARNING]
-> **HALBERD Archipelago is still being tested, and not everything has been checked.** Expect bugs, and
-> please report them in [Issues](https://github.com/Soulphraser/HALBERD-Archipelago/issues).
+> [!NOTE]
+> **Not everything in HALBERD Archipelago has been checked yet**, so you may run into bugs. Please
+> report them in [Issues](https://github.com/Soulphraser/HALBERD-Archipelago/issues).
 
 Get it from the [Releases page](https://github.com/Soulphraser/HALBERD-Archipelago/releases): the
-newest **test release**, or a **pre-release** for the very latest build.
+one marked **Latest**, or a **pre-release** for the very latest build.
 
 - **Windows:** `HALBERD-Archipelago-…-Windows-x64.zip`. Unzip it anywhere and run `HALBERD-Archipelago.exe`.
 - **Linux:** the `.AppImage` (make it executable and run it), or the `.tar.xz`.
