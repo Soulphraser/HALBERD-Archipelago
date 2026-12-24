@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   publish:
-    name: Publish the pre-release
+    name: Publish the release or pre-release
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event != 'pull_request'
@@ -75,7 +75,7 @@ jobs:
         env:
           RUN: ${{ github.event.workflow_run.run_number }}
 
-      - name: Create the pre-release
+      - name: Create the release or pre-release
         run: |
           set -euo pipefail
           want=$(git log -1 --format=%B "$SHA" | sed -n 's/^Release: *\([A-Za-z0-9._-]*\) *$/\1/p' | head -n 1)

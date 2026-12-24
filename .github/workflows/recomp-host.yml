@@ -25,6 +25,7 @@ on:
     paths:
       - "recomp/**"
       - ".github/workflows/recomp-host.yml"
+      - "RELEASE_NOTES.md"  # a release of the same code (prerelease.yml)
   pull_request:
     paths:
       - "recomp/**"
